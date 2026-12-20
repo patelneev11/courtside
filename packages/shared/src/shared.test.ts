@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   availabilitySlotSchema,
+  coachProfileSchema,
   coachClassSchema,
   coachCommissionCents,
   COACH_TIERS,
@@ -65,5 +66,24 @@ describe("availability schema", () => {
   it("requires end after start", () => {
     expect(availabilitySlotSchema.safeParse({ dayOfWeek: 1, startTime: "09:00", endTime: "12:00" }).success).toBe(true);
     expect(availabilitySlotSchema.safeParse({ dayOfWeek: 1, startTime: "12:00", endTime: "12:00" }).success).toBe(false);
+  });
+});
+
+describe("coach profile schema", () => {
+  const profile = {
+    displayName: "Sam Rivera",
+    city: "Arlington Heights, IL",
+    timezone: "America/Chicago",
+    bio: "",
+    playingBackground: "",
+    hourlyRateCents: 8000,
+    certifications: [{ body: "USPTA", detail: "Elite" }],
+  };
+  it("accepts a valid profile", () => {
+    expect(coachProfileSchema.safeParse(profile).success).toBe(true);
+  });
+  it("rejects an unknown timezone and unknown certification bodies", () => {
+    expect(coachProfileSchema.safeParse({ ...profile, timezone: "Chicago" }).success).toBe(false);
+    expect(coachProfileSchema.safeParse({ ...profile, certifications: [{ body: "ITF", detail: "" }] }).success).toBe(false);
   });
 });

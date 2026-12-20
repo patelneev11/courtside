@@ -264,6 +264,13 @@ Rules: no platform code in `packages/shared` (no React, Node or DOM APIs). Money
 
 ---
 
+## Before launch (AWS)
+
+- Rate-limit sign-in emails per IP and per address (app throttle or WAF rule), or anyone can make us email anyone.
+- Proxy (CloudFront/ALB) must forward the `Host` header, or Server Actions are rejected; otherwise set `experimental.serverActions.allowedOrigins`.
+- Set `AUTH_URL` (https origin), `AUTH_SECRET`, `AUTH_RESEND_KEY`, `AUTH_EMAIL_FROM`, `STRIPE_SECRET_KEY` (live), and `DATABASE_URL` (Supabase pooler; also needed by `next build` in CI).
+- Stripe Connect accounts created with test keys don't exist in live mode; coaches will see "Reconnect payouts".
+
 ## Definition of done
 
 A feature is done when:

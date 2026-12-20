@@ -9,12 +9,21 @@ export const minutesOf = (hhmm: string) => {
   return h * 60 + m;
 };
 
+const isTimezone = (tz: string) => {
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 export const certificationBodies = ["USPTA", "PTR"] as const;
 
 export const coachProfileSchema = z.object({
   displayName: z.string().trim().min(1).max(80),
   city: z.string().trim().min(1).max(120),
-  timezone: z.string().min(1),
+  timezone: z.string().refine(isTimezone, "Use a timezone like America/Chicago"),
   bio: z.string().trim().max(2000),
   playingBackground: z.string().trim().max(2000),
   hourlyRateCents: z.number().int().positive().max(100_000_00),

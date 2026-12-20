@@ -1,26 +1,42 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* Color values come from @courtside/shared tokens, injected as CSS variables in layout.tsx.
+   Day Session = light, Night Session = dark (follows the device setting). */
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-bg: var(--cs-background);
+  --color-surface: var(--cs-surface);
+  --color-primary: var(--cs-primary);
+  --color-accent: var(--cs-accent);
+  --color-ink: var(--cs-text);
+  --color-muted: var(--cs-text-muted);
+  --font-sans: var(--font-inter);
+  --font-mono: var(--font-jetbrains-mono);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--cs-background);
+  color: var(--cs-text);
+}
+
+/* Shared form controls */
+@layer components {
+  .card {
+    @apply rounded-2xl bg-surface p-6;
+  }
+  .label {
+    @apply mb-1 block text-sm font-medium;
+  }
+  .input {
+    @apply w-full rounded-xl border border-ink/15 bg-bg px-3 py-2 text-ink outline-none focus:border-primary;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center rounded-xl bg-primary px-4 py-2 font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50;
+  }
+  .btn-quiet {
+    @apply inline-flex items-center justify-center rounded-xl border border-ink/15 px-4 py-2 font-medium hover:border-primary;
+  }
+  .field-error {
+    @apply mt-1 text-sm text-primary;
+  }
 }
