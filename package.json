@@ -1,0 +1,11 @@
+{
+  "name": "courtside",
+  "private": true,
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "dev": "npm run dev -w @courtside/web",
+    "build": "npm run build -w @courtside/web",
+    "test": "npm test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  }
+}
