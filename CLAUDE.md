@@ -224,6 +224,7 @@ Use these exact values as design tokens. Don't add colors outside this palette w
 - Card-based modular layout, generous whitespace, rounded corners, zero visual clutter.
 
 ### Iconography
+- **UI icons are Notion-style:** simple, thin, single-color outline icons for the sidebar, tabs, buttons and lists. They take the current text or primary color; no multicolor or filled UI icons. Use one icon set throughout, on web and mobile.
 - **No stick figures anywhere**: not in drills, onboarding or tutorials.
 - Use sleek, filled athletic silhouettes whenever a human form is needed: playstyle badges, animated top-down or isometric court diagrams for the Drill Generator, and stance/contact-point overlays.
 
