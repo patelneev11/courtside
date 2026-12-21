@@ -72,7 +72,9 @@ export default async function SchedulePage() {
             {classes.map((c) => (
               <li key={c.id}>
                 <Link href={`/coach/schedule/classes/${c.id}`} className="flex flex-wrap items-baseline justify-between gap-2 rounded-xl bg-bg p-4 hover:ring-1 hover:ring-primary">
-                  <span className="font-medium">{c.name}</span>
+                  <span className="font-medium">
+                    {c.name} <span className="ml-1 font-mono text-xs text-muted">code {c.joinCode}</span>
+                  </span>
                   <span className="text-sm text-muted">
                     {c.daysOfWeek.map((d) => DAY_NAMES[d]).join(", ")} ·{" "}
                     <span className="font-mono">{formatTime(c.startTime)}</span> · cap{" "}

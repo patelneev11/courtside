@@ -40,3 +40,31 @@ body {
     @apply mt-1 text-sm text-primary;
   }
 }
+
+/* Player App (Klaviyo-style: quiet canvas, bordered panels, metric tiles, chips) */
+@layer components {
+  .panel {
+    @apply rounded-2xl border border-ink/10 bg-bg p-5;
+  }
+  .metric {
+    @apply font-mono text-3xl font-semibold tracking-tight;
+  }
+  .eyebrow {
+    @apply text-xs font-semibold uppercase tracking-wider text-muted;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-ink/15 px-3 py-1.5 text-sm font-medium transition-colors hover:border-primary;
+  }
+  .chip[aria-pressed="true"],
+  .chip[aria-current="page"],
+  .chip:has(input:checked) {
+    @apply border-primary bg-primary text-white;
+  }
+  .badge {
+    @apply inline-flex items-center rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-white;
+  }
+  .row-link {
+    @apply flex items-center justify-between gap-3 rounded-xl px-3 py-3 transition-colors hover:bg-surface;
+  }
+}
+

@@ -6,7 +6,7 @@ import { CoachNav, NavLinks } from "./nav";
 export default function CoachLayout({ children }: LayoutProps<"/coach">) {
   async function doSignOut() {
     "use server";
-    await signOut({ redirectTo: "/login" });
+    await signOut({ redirectTo: "/login?next=/coach" });
   }
 
   return (

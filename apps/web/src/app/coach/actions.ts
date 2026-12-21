@@ -14,6 +14,8 @@ import { availabilitySlots, coachClasses, coachProfiles } from "@/db/schema";
 import { requireCoach, requireUser } from "@/lib/dal";
 import { dollarsToCents, fieldErrors, isUuid, str, type FormState } from "@/lib/forms";
 import { stripe } from "@/lib/stripe";
+import { appOrigin } from "@/lib/origin";
+import { geocode } from "@/lib/geo";
 
 // --- Profile ---
 
@@ -35,10 +37,15 @@ export async function saveProfile(_: FormState, fd: FormData): Promise<FormState
   const existing = await db.query.coachProfiles.findFirst({
     where: eq(coachProfiles.userId, user.id),
   });
+  // Geocode the city so players can find coaches near them. A miss just leaves the coach unplaced.
+  const point =
+    existing && existing.city === parsed.data.city && existing.lat !== null
+      ? { lat: existing.lat, lng: existing.lng }
+      : ((await geocode(parsed.data.city)) ?? { lat: null, lng: null });
   if (existing) {
     await db
       .update(coachProfiles)
-      .set({ ...parsed.data, updatedAt: new Date() })
+      .set({ ...parsed.data, ...point, updatedAt: new Date() })
       .where(eq(coachProfiles.userId, user.id));
     revalidatePath("/coach", "layout");
     return { ok: true, message: "Profile saved." };
@@ -46,8 +53,8 @@ export async function saveProfile(_: FormState, fd: FormData): Promise<FormState
   // onConflict: a double-submitted onboarding form updates instead of failing.
   await db
     .insert(coachProfiles)
-    .values({ userId: user.id, ...parsed.data })
-    .onConflictDoUpdate({ target: coachProfiles.userId, set: { ...parsed.data, updatedAt: new Date() } });
+    .values({ userId: user.id, ...parsed.data, ...point })
+    .onConflictDoUpdate({ target: coachProfiles.userId, set: { ...parsed.data, ...point, updatedAt: new Date() } });
   redirect("/coach");
 }
 
@@ -124,15 +131,6 @@ export async function deleteAvailability(fd: FormData) {
 }
 
 // --- Payouts (Stripe Connect Express) ---
-
-function appOrigin() {
-  const url = process.env.AUTH_URL;
-  if (!url) {
-    if (process.env.NODE_ENV === "production") throw new Error("AUTH_URL is not set");
-    return "http://localhost:3000";
-  }
-  return new URL(url).origin; // AUTH_URL may include a path like /api/auth
-}
 
 export async function connectStripe() {
   const { user, profile } = await requireCoach();

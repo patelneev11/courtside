@@ -8,6 +8,13 @@
       "when": 1797809827673,
       "tag": "0000_blue_speed",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797891522292,
+      "tag": "0001_slim_betty_ross",
+      "breakpoints": true
     }
   ]
 }

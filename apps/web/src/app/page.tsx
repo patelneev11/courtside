@@ -7,7 +7,8 @@ export default function HomePage() {
         <h1 className="text-3xl font-semibold text-accent dark:text-ink">Courtside</h1>
         <p className="text-muted">The hub for tennis players and coaches.</p>
       </div>
-      <Link href="/coach" className="btn">Coach Portal</Link>
+      <Link href="/home" className="btn">I’m a player</Link>
+      <Link href="/coach" className="btn-quiet">Coach Portal</Link>
     </main>
   );
 }

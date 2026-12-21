@@ -6,7 +6,7 @@ import { requireUser } from "@/lib/dal";
 import { ProfileForm } from "../profile-form";
 
 export default async function OnboardingPage() {
-  const user = await requireUser();
+  const user = await requireUser("/coach");
   const existing = await db.query.coachProfiles.findFirst({ where: eq(coachProfiles.userId, user.id) });
   if (existing) redirect("/coach");
 

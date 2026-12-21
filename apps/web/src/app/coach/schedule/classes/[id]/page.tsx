@@ -20,7 +20,12 @@ export default async function EditClassPage({ params }: PageProps<"/coach/schedu
   return (
     <section className="card">
       <div className="mb-6 flex items-center justify-between gap-4">
-        <h1 className="text-xl font-semibold">Edit class</h1>
+        <div>
+          <h1 className="text-xl font-semibold">Edit class</h1>
+          <p className="text-sm text-muted">
+            Players join with code <span className="font-mono font-semibold text-ink">{c.joinCode}</span>
+          </p>
+        </div>
         <form action={deleteClass}>
           <input type="hidden" name="id" value={c.id} />
           <button type="submit" className="btn-quiet">Delete class</button>

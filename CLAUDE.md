@@ -257,7 +257,7 @@ Video Feedback Studio, Tutorials Library, broadcasts and the student comparison 
 
 npm workspaces monorepo:
 ```
-apps/web          Next.js: website + Coach Portal (later the player website)
+apps/web          Next.js: website, Coach Portal (/coach) and Player App website (/home, /book, ...)
 apps/mobile       Expo: iOS/Android player app (added when the Player App starts)
 packages/shared   pure TypeScript shared by web and mobile: tiers, fees, entitlements, schemas, design tokens
 ```

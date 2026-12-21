@@ -1,4 +1,5 @@
 import NextAuth from "next-auth";
+import Google from "next-auth/providers/google";
 import Resend from "next-auth/providers/resend";
 import { DrizzleAdapter } from "@auth/drizzle-adapter";
 import { db } from "@/db";
@@ -17,6 +18,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     verificationTokensTable: verificationTokens,
   }),
   providers: [
+    Google({
+      clientId: process.env.GOOGLE_CLIENT_ID,
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+      // Google verifies emails, so a player who first signed in by email link can also use Google.
+      allowDangerousEmailAccountLinking: true,
+    }),
     Resend({
       from: process.env.AUTH_EMAIL_FROM,
       // Without a Resend key (local dev only), print the sign-in link instead of emailing it.
@@ -32,5 +39,5 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           }),
     }),
   ],
-  pages: { signIn: "/login", verifyRequest: "/login/check-email" },
+  pages: { signIn: "/login", verifyRequest: "/login/check-email", error: "/login" },
 });
