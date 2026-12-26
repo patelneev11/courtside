@@ -1,5 +1,9 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Mail } from "lucide-react";
 import { signIn } from "@/auth";
+import { BrandLink } from "@/components/brand";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 /** Only same-site paths, so the link can't bounce people to another site. */
 function safeNext(next: unknown, fallback: string) {
@@ -38,27 +42,73 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-6 p-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-accent dark:text-ink">{forCoach ? "Coach Portal" : "Sign in to Courtside"}</h1>
-        <p className="text-muted">No password needed.</p>
-      </div>
-      {errorMessage && (
-        <p role="alert" className="rounded-xl bg-primary/10 px-4 py-3 text-sm font-medium text-primary">{errorMessage}</p>
-      )}
-      <div className="card flex flex-col gap-4">
-        <form action={withGoogle}>
-          <button type="submit" className="btn-quiet w-full">Continue with Google</button>
-        </form>
-        <div className="flex items-center gap-3 text-xs text-muted"><span className="h-px flex-1 bg-ink/15" />or<span className="h-px flex-1 bg-ink/15" /></div>
-        <form action={sendLink} className="flex flex-col gap-4">
-          <div>
-            <label htmlFor="email" className="label">Email</label>
-            <input id="email" name="email" type="email" required autoComplete="email" className="input" />
+    <div className="court-grid flex min-h-full flex-1 flex-col">
+      <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-5 py-5 sm:px-8">
+        <BrandLink href="/" />
+        <ThemeToggle compact />
+      </header>
+
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 px-5 pb-16 pt-4">
+        <div>
+          <p className="eyebrow mb-2 flex items-center gap-2">
+            <span className="size-1.5 rounded-full bg-primary" aria-hidden />
+            {forCoach ? "Courtside for Coaches" : "Courtside for Players"}
+          </p>
+          <h1 className="text-3xl font-semibold tracking-[-0.03em] text-accent dark:text-ink">
+            {forCoach ? "Coach Portal" : "Sign in to Courtside"}
+          </h1>
+          <p className="mt-1.5 text-sm text-muted">No password needed—use Google or a one-tap email link.</p>
+        </div>
+
+        {errorMessage && (
+          <p role="alert" className="rounded-xl border border-primary/30 bg-primary/10 px-4 py-3 text-sm font-medium text-primary">
+            {errorMessage}
+          </p>
+        )}
+
+        <div className="card flex flex-col gap-5 shadow-xs">
+          <form action={withGoogle}>
+            <button type="submit" className="btn-quiet w-full">Continue with Google</button>
+          </form>
+          <div className="flex items-center gap-3 text-xs text-muted">
+            <span className="h-px flex-1 bg-ink/12 dark:bg-accent/35" />
+            or
+            <span className="h-px flex-1 bg-ink/12 dark:bg-accent/35" />
           </div>
-          <button type="submit" className="btn">Email me a sign-in link</button>
-        </form>
-      </div>
-    </main>
+          <form action={sendLink} className="flex flex-col gap-4">
+            <div>
+              <label htmlFor="email" className="label">Email</label>
+              <input
+                id="email"
+                name="email"
+                type="email"
+                required
+                autoComplete="email"
+                placeholder="you@club.com"
+                className="input"
+              />
+            </div>
+            <button type="submit" className="btn w-full">
+              <Mail size={15} strokeWidth={1.5} aria-hidden />
+              Email me a sign-in link
+            </button>
+          </form>
+        </div>
+
+        <p className="text-center text-xs text-muted">
+          {forCoach ? (
+            <>
+              Looking for the Player App?{" "}
+              <Link href="/login" className="font-medium text-primary hover:underline">Sign in as a player</Link>
+            </>
+          ) : (
+            <>
+              Coaching on Courtside?{" "}
+              <Link href="/login?next=/coach" className="font-medium text-primary hover:underline">Coach Portal sign-in</Link>
+            </>
+          )}
+        </p>
+      </main>
+    </div>
   );
 }

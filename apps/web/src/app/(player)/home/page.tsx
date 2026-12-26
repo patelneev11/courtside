@@ -58,25 +58,29 @@ export default async function HomePage() {
         <AiBar />
 
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <div className="panel">
+          <div className="panel relative overflow-hidden">
+            <span className="absolute inset-x-0 top-0 h-0.5 bg-accent/40" aria-hidden />
             <p className="eyebrow">This week</p>
             <p className="metric mt-2">{thisWeek}</p>
-            <p className="text-sm text-muted">lessons & classes</p>
+            <p className="mt-0.5 text-xs text-muted">lessons &amp; classes</p>
           </div>
-          <div className="panel">
+          <div className="panel relative overflow-hidden">
+            <span className="absolute inset-x-0 top-0 h-0.5 bg-primary/60" aria-hidden />
             <p className="eyebrow">AI analyses</p>
             <p className="metric mt-2">{tier.aiAnalysesPerMonth === null ? "∞" : Math.max(0, tier.aiAnalysesPerMonth - used)}</p>
-            <p className="text-sm text-muted">{tier.aiAnalysesPerMonth === null ? "unlimited" : `left of ${tier.aiAnalysesPerMonth} this month`}</p>
+            <p className="mt-0.5 text-xs text-muted">{tier.aiAnalysesPerMonth === null ? "unlimited" : `left of ${tier.aiAnalysesPerMonth} this month`}</p>
           </div>
-          <div className="panel">
+          <div className="panel relative overflow-hidden">
+            <span className="absolute inset-x-0 top-0 h-0.5 bg-accent/40" aria-hidden />
             <p className="eyebrow">Drills to do</p>
             <p className="metric mt-2">{openDrills.length}</p>
-            <p className="text-sm text-muted">assigned</p>
+            <p className="mt-0.5 text-xs text-muted">assigned</p>
           </div>
-          <div className="panel">
+          <div className="panel relative overflow-hidden">
+            <span className="absolute inset-x-0 top-0 h-0.5 bg-primary/60" aria-hidden />
             <p className="eyebrow">UTR</p>
             <p className="metric mt-2">{profile.utr?.toFixed(2) ?? "—"}</p>
-            <p className="text-sm text-muted">{profile.utr === null ? "add it in Profile" : "skill rating"}</p>
+            <p className="mt-0.5 text-xs text-muted">{profile.utr === null ? "add it in Profile" : "skill rating"}</p>
           </div>
         </div>
 
