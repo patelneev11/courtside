@@ -95,8 +95,10 @@ try {
   }
 
   const utilization = monthTotal / budget * 100;
-  const status = utilization >= 100 ? "WARNING: 100% monthly budget threshold reached"
-    : utilization >= 80 ? "WARNING: 80% monthly budget threshold reached" : "Below 80% threshold";
+  const budgetCents = Math.round(budget * 100) || budget * 100;
+  const totalCents = Math.round(monthTotal * 100);
+  const status = totalCents >= budgetCents ? "WARNING: 100% monthly budget threshold reached"
+    : totalCents * 100 >= budgetCents * 80 ? "WARNING: 80% monthly budget threshold reached" : "Below 80% threshold";
   console.log([
     "# Courtside weekly spend" + (dryRun ? " (dry run; sample figures)" : ""),
     "",

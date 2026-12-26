@@ -152,17 +152,26 @@ test("spend rejects an unconfigured live report", () => {
 test("spend live mode sums AWS and paged Anthropic costs and raises the 100% warning (mocks)", (t) => {
   const dir = scratch(t);
   const preload = join(dir, "mock.mjs");
-  writeFileSync(preload, "const RealDate = Date;\nglobalThis.Date = class extends RealDate {\n  constructor(...args) { super(...(args.length ? args : [\"2025-05-08T00:00:00Z\"])); }\n};\nglobalThis.fetch = async (url) => {\n  if (url.origin !== \"https://api.anthropic.com\" || url.searchParams.get(\"group_by[]\") !== \"description\") {\n    throw new Error(\"Unexpected cost report request\");\n  }\n  const first = !url.searchParams.has(\"page\");\n  return Response.json({\n    data: [{ results: [{ model: \"claude-example\", amount: first ? \"1000\" : \"2000\", currency: \"USD\" }] }],\n    has_more: first,\n    next_page: first ? \"next\" : null,\n  });\n};\n");
-  writeFileSync(join(dir, "aws"), '#!/bin/bash\nprintf \'%s\' \'{"ResultsByTime":[{"Total":{"UnblendedCost":{"Amount":"70","Unit":"USD"}}}]}\'\n',
+  writeFileSync(preload, "const RealDate = Date;\nglobalThis.Date = class extends RealDate {\n  constructor(...args) { super(...(args.length ? args : [\"2025-05-08T00:00:00Z\"])); }\n};\nglobalThis.fetch = async (url) => {\n  if (url.origin !== \"https://api.anthropic.com\" || url.searchParams.get(\"group_by[]\") !== \"description\") {\n    throw new Error(\"Unexpected cost report request\");\n  }\n  const first = !url.searchParams.has(\"page\");\n  return Response.json({\n    data: [{ results: [{ model: \"claude-example\", amount: process.env.MOCK_ANTHROPIC_PAGE_CENTS ?? (first ? \"1000\" : \"2000\"), currency: \"USD\" }] }],\n    has_more: first,\n    next_page: first ? \"next\" : null,\n  });\n};\n");
+  writeFileSync(join(dir, "aws"), '#!/bin/bash\nprintf \'{"ResultsByTime":[{"Total":{"UnblendedCost":{"Amount":"%s","Unit":"USD"}}}]}\\n\' "${MOCK_AWS_AMOUNT:-70}"\n',
     { mode: 0o700 });
-  const result = spend([], { env: {
+  const env = {
     PATH: dir, NODE_OPTIONS: "--import=" + preload, SPEND_AWS_ACCOUNT_ID: "123456789012",
     SPEND_MONTHLY_BUDGET_USD: "100", ANTHROPIC_ADMIN_API_KEY: "placeholder",
-  } });
+  };
+  const result = spend([], { env });
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /claude-example: \$30.00/);
   assert.match(result.stdout, /Utilization: 100.0%/);
   assert.match(result.stdout, /WARNING: 100%/);
+
+  for (const [budget, threshold] of [["1.00", 80], ["0.80", 100]]) {
+    const exact = spend([], { env: {
+      ...env, SPEND_MONTHLY_BUDGET_USD: budget, MOCK_AWS_AMOUNT: "0.70", MOCK_ANTHROPIC_PAGE_CENTS: "5",
+    } });
+    assert.equal(exact.status, 0, exact.stderr);
+    assert.match(exact.stdout, new RegExp("WARNING: " + threshold + "%"));
+  }
 });
 
 test("infra files contain no credential-like values", () => {
