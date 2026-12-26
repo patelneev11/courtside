@@ -31,7 +31,7 @@ jobs:
       actions: read
       id-token: write
     outputs:
-      configured: ${{ steps.config.outputs.configured }}
+      current: ${{ steps.tip.outputs.current }}
     steps:
       - name: Check staging configuration
         id: config
@@ -56,8 +56,21 @@ jobs:
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           persist-credentials: false
+      - name: Verify current main tip
+        id: tip
+        if: steps.config.outputs.configured == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          main_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+          if [[ "$(git rev-parse HEAD)" == "$main_sha" ]]; then
+            echo 'current=true' >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Skipping staging deployment and smoke tests: the selected commit is no longer the main tip."
+            echo 'current=false' >> "$GITHUB_OUTPUT"
+          fi
       - name: Verify CI for manual deployments
-        if: steps.config.outputs.configured == 'true' && github.event_name == 'workflow_dispatch'
+        if: steps.tip.outputs.current == 'true' && github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -68,13 +81,13 @@ jobs:
             exit 1
           fi
       - uses: aws-actions/configure-aws-credentials@v4
-        if: steps.config.outputs.configured == 'true'
+        if: steps.tip.outputs.current == 'true'
         with:
           role-to-assume: ${{ secrets.AWS_STAGING_DEPLOY_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
       - name: Build and publish staging image
         id: image
-        if: steps.config.outputs.configured == 'true'
+        if: steps.tip.outputs.current == 'true'
         env:
           AWS_ECR_REPOSITORY: ${{ vars.AWS_ECR_REPOSITORY }}
         run: |
@@ -90,14 +103,14 @@ jobs:
           docker push "$image"
           echo "uri=$image" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v4
-        if: steps.config.outputs.configured == 'true'
+        if: steps.tip.outputs.current == 'true'
         with:
           node-version: 24
           cache: npm
       - run: npm ci
-        if: steps.config.outputs.configured == 'true'
+        if: steps.tip.outputs.current == 'true'
       - name: Migrate staging database
-        if: steps.config.outputs.configured == 'true'
+        if: steps.tip.outputs.current == 'true'
         env:
           DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
         run: |
@@ -105,7 +118,7 @@ jobs:
           printf 'DATABASE_URL=%s\n' "$DATABASE_URL" > apps/web/.env.local
           npm run db:migrate -w @courtside/web
       - name: Deploy staging ECS service
-        if: steps.config.outputs.configured == 'true'
+        if: steps.tip.outputs.current == 'true'
         env:
           AWS_ECS_CLUSTER: ${{ vars.AWS_ECS_CLUSTER }}
           AWS_ECS_SERVICE: ${{ vars.AWS_ECS_SERVICE }}
@@ -138,8 +151,7 @@ jobs:
 
   smoke-tests:
     needs: deploy-staging
-    # Check environment-scoped vars in the deploy job, where they are available.
-    if: needs.deploy-staging.outputs.configured == 'true'
+    if: needs.deploy-staging.outputs.current == 'true'
     runs-on: ubuntu-latest
     environment: staging
     steps:
