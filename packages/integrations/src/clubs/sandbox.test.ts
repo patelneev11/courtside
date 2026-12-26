@@ -105,10 +105,14 @@ describe("club HTTP boundary", () => {
     expect(createCourtReserveAdapter({ ...options, baseUrl: "https://courtreserve.sandbox.example/custom" }).mode).toBe("sandbox");
   });
 
-  it("retries rate limits and server errors with backoff", async () => {
+  it("cancels unread error bodies and retries rate limits and server errors with backoff", async () => {
+    const throttledBody = new ReadableStream();
+    const failedBody = new ReadableStream();
+    const cancelThrottled = vi.spyOn(throttledBody, "cancel");
+    const cancelFailed = vi.spyOn(failedBody, "cancel");
     const fetchImpl = vi.fn<typeof fetch>()
-      .mockResolvedValueOnce(new Response("busy", { status: 429 }))
-      .mockResolvedValueOnce(new Response("down", { status: 500 }))
+      .mockResolvedValueOnce(new Response(throttledBody, { status: 429 }))
+      .mockResolvedValueOnce(new Response(failedBody, { status: 500 }))
       .mockResolvedValueOnce(Response.json({ availability: [] }));
     const sleep = vi.fn(async () => undefined);
     const adapter = createCourtReserveAdapter({
@@ -117,6 +121,18 @@ describe("club HTTP boundary", () => {
     await expect(adapter.getAvailability(availability)).resolves.toEqual({ status: "available", slots: [] });
     expect(fetchImpl).toHaveBeenCalledTimes(3);
     expect(sleep.mock.calls).toEqual([[50], [100]]);
+    expect(cancelThrottled).toHaveBeenCalledExactlyOnceWith();
+    expect(cancelFailed).toHaveBeenCalledExactlyOnceWith();
+  });
+
+  it("cancels the unread body on a successful booking cancellation", async () => {
+    const body = new ReadableStream();
+    const cancel = vi.spyOn(body, "cancel");
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(new Response(body, { status: 200 }));
+    const adapter = createRecAdapter({ apiKey: "sandbox-key", fetchImpl });
+    await expect(adapter.cancel({ clubId: "club", bookingId: "booking" }))
+      .resolves.toEqual({ status: "cancelled", bookingId: "booking" });
+    expect(cancel).toHaveBeenCalledExactlyOnceWith();
   });
 
   it.each([[400, "INVALID_REQUEST"], [401, "AUTH"], [403, "AUTH"]] as const)(

@@ -82,8 +82,11 @@ export function createClubHttp(provider: ClubApiProvider, sandboxBaseUrl: string
         } catch {
           throw normalizeIntegrationError(provider, { code: "ECONNRESET" });
         }
-        if (!response.ok) throw normalizeIntegrationError(provider, { statusCode: response.status });
-        if (input.method === "POST" && input.emptyResponse) return;
+        if (!response.ok || (input.method === "POST" && input.emptyResponse)) {
+          await response.body?.cancel().catch(() => {});
+          if (!response.ok) throw normalizeIntegrationError(provider, { statusCode: response.status });
+          return;
+        }
         try {
           return await response.json();
         } catch {
