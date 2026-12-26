@@ -6,6 +6,7 @@
     "dev": "npm run dev -w @courtside/web",
     "build": "npm run build -w @courtside/web",
     "test": "npm test --workspaces --if-present",
+    "test:security": "vitest run --config tests/security/vitest.config.mts tests/security",
     "typecheck": "npm run typecheck --workspaces --if-present"
   }
 }
