@@ -298,6 +298,21 @@ describe.skipIf(!url)("database", () => {
         }
       });
 
+    it("lets only paid tiers write workout logs", async () => {
+      const log = (who) => run(who, `INSERT INTO workout_log (player_id, performed_on) VALUES ('${who}', current_date)`);
+      await expect(log(P(2))).rejects.toThrow(/row-level/); // qualis
+      expect(await log(P(3))).toBe(1); // masters
+      expect(await log(P(1))).toBe(1); // grandSlam
+      await sql`UPDATE player_profile SET tier = 'qualis' WHERE user_id = ${P(1)}`;
+      try {
+        await expect(run(P(1), `UPDATE workout_log SET notes = 'x'`)).rejects.toThrow(/row-level/);
+        expect(await count(P(1), "workout_log")).toBe(1);
+        expect(await run(P(1), "DELETE FROM workout_log")).toBe(1);
+      } finally {
+        await sql`UPDATE player_profile SET tier = 'grandSlam' WHERE user_id = ${P(1)}`;
+      }
+    });
+
     it("shows posts by visibility and follow status, never health data", async () => {
       const posts = (who) => as(who, async (tx) =>
         (await tx`SELECT body FROM feed_post WHERE author_id = ${P(1)} ORDER BY body`).map((r) => r.body));

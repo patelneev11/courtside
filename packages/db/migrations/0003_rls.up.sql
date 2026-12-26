@@ -331,11 +331,18 @@ GRANT DELETE ON workout_plan, clip TO authenticated;
 CREATE POLICY workout_plan_delete ON workout_plan FOR DELETE TO authenticated USING (player_id = (SELECT app.me()));
 CREATE POLICY clip_delete ON clip FOR DELETE TO authenticated USING (player_id = (SELECT app.me()));
 
+-- Workout logs are a paid feature: Qualis can still read and delete what it has.
 GRANT INSERT, UPDATE, DELETE ON workout_log TO authenticated;
-CREATE POLICY workout_log_own ON workout_log TO authenticated
+CREATE POLICY workout_log_insert ON workout_log FOR INSERT TO authenticated
+  WITH CHECK (player_id = (SELECT app.me())
+    AND EXISTS (SELECT FROM player_profile p WHERE p.user_id = (SELECT app.me()) AND p.tier <> 'qualis')
+    AND (plan_id IS NULL OR EXISTS (SELECT FROM workout_plan p WHERE p.id = plan_id AND p.player_id = (SELECT app.me()))));
+CREATE POLICY workout_log_update ON workout_log FOR UPDATE TO authenticated
   USING (player_id = (SELECT app.me()))
-  WITH CHECK (player_id = (SELECT app.me()) AND (plan_id IS NULL OR EXISTS (
-    SELECT FROM workout_plan p WHERE p.id = plan_id AND p.player_id = (SELECT app.me()))));
+  WITH CHECK (player_id = (SELECT app.me())
+    AND EXISTS (SELECT FROM player_profile p WHERE p.user_id = (SELECT app.me()) AND p.tier <> 'qualis')
+    AND (plan_id IS NULL OR EXISTS (SELECT FROM workout_plan p WHERE p.id = plan_id AND p.player_id = (SELECT app.me()))));
+CREATE POLICY workout_log_delete ON workout_log FOR DELETE TO authenticated USING (player_id = (SELECT app.me()));
 
 -- Leagues and matches: results and state changes are server only
 GRANT SELECT ON division_player, standing, match, match_player TO authenticated;
