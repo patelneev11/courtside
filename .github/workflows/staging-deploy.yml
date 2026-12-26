@@ -1,0 +1,188 @@
+name: Staging Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.conclusion != 'success' && format('staging-deploy-skip-{0}', github.run_id) || 'staging-deploy' }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  deploy-staging:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
+       (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch') &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    environment: staging
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    outputs:
+      current: ${{ steps.tip.outputs.current }}
+    steps:
+      - name: Check staging configuration
+        id: config
+        env:
+          STAGING_URL: ${{ vars.STAGING_URL }}
+          STAGING_DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+          AWS_STAGING_DEPLOY_ROLE_ARN: ${{ secrets.AWS_STAGING_DEPLOY_ROLE_ARN }}
+          AWS_REGION: ${{ vars.AWS_REGION }}
+          AWS_ECR_REPOSITORY: ${{ vars.AWS_ECR_REPOSITORY }}
+          AWS_ECS_CLUSTER: ${{ vars.AWS_ECS_CLUSTER }}
+          AWS_ECS_SERVICE: ${{ vars.AWS_ECS_SERVICE }}
+        run: |
+          if [[ -z "$STAGING_URL" || -z "$STAGING_DATABASE_URL" || -z "$AWS_STAGING_DEPLOY_ROLE_ARN" ||
+                -z "$AWS_REGION" || -z "$AWS_ECR_REPOSITORY" || -z "$AWS_ECS_CLUSTER" || -z "$AWS_ECS_SERVICE" ]]; then
+            echo "::notice::Skipping staging deployment and smoke tests: staging variables or secrets are not configured."
+            echo 'configured=false' >> "$GITHUB_OUTPUT"
+          else
+            echo 'configured=true' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.config.outputs.configured == 'true'
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+      - name: Verify current main tip
+        id: tip
+        if: steps.config.outputs.configured == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          main_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+          if [[ "$(git rev-parse HEAD)" == "$main_sha" ]]; then
+            echo 'current=true' >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Skipping staging deployment and smoke tests: the selected commit is no longer the main tip."
+            echo 'current=false' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Verify CI for manual deployments
+        if: steps.tip.outputs.current == 'true' && github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for event in push workflow_dispatch; do
+            run_id=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --branch main \
+              --commit "$GITHUB_SHA" --event "$event" --status success --limit 1 \
+              --json databaseId --jq '.[0].databaseId // empty')
+            if [[ -n "$run_id" ]]; then exit 0; fi
+          done
+          echo "::error::The selected main commit has no successful push or manual CI run."
+          exit 1
+      - uses: aws-actions/configure-aws-credentials@v4
+        if: steps.tip.outputs.current == 'true'
+        with:
+          role-to-assume: ${{ secrets.AWS_STAGING_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Build and publish staging image
+        id: image
+        if: steps.tip.outputs.current == 'true'
+        env:
+          AWS_ECR_REPOSITORY: ${{ vars.AWS_ECR_REPOSITORY }}
+        run: |
+          if [[ ! -f Dockerfile ]]; then
+            echo "::error::Staging ECR is configured, but the infra staging target has not provided a root Dockerfile."
+            exit 1
+          fi
+          repository=$(aws ecr describe-repositories --repository-names "$AWS_ECR_REPOSITORY" \
+            --query 'repositories[0].repositoryUri' --output text)
+          image="$repository:$(git rev-parse HEAD)"
+          aws ecr get-login-password | docker login --username AWS --password-stdin "${repository%%/*}"
+          docker build --tag "$image" .
+          docker push "$image"
+          echo "uri=$image" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v4
+        if: steps.tip.outputs.current == 'true'
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+        if: steps.tip.outputs.current == 'true'
+      - name: Migrate staging database
+        if: steps.tip.outputs.current == 'true'
+        env:
+          DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+        run: |
+          umask 077
+          printf 'DATABASE_URL=%s\n' "$DATABASE_URL" > apps/web/.env.local
+          npm run db:migrate -w @courtside/web
+      - name: Deploy staging ECS service
+        if: steps.tip.outputs.current == 'true'
+        env:
+          AWS_ECS_CLUSTER: ${{ vars.AWS_ECS_CLUSTER }}
+          AWS_ECS_SERVICE: ${{ vars.AWS_ECS_SERVICE }}
+          IMAGE: ${{ steps.image.outputs.uri }}
+        run: |
+          current=$(aws ecs describe-services --cluster "$AWS_ECS_CLUSTER" --services "$AWS_ECS_SERVICE" \
+            --query 'services[0].taskDefinition' --output text)
+          # Single-container tasks are unambiguous; tasks with sidecars must use the staging ECR repo for the app.
+          aws ecs describe-task-definition --task-definition "$current" --query taskDefinition \
+            | jq --arg image "$IMAGE" --arg repo "${IMAGE%:*}" '
+                del(.taskDefinitionArn, .revision, .status, .requiresAttributes,
+                    .compatibilities, .registeredAt, .registeredBy, .deregisteredAt)
+                | if (.containerDefinitions | length) == 1 then .containerDefinitions[0].image = $image
+                  elif ([.containerDefinitions[] | select((.image | split("@")[0] | split(":")[0]) == $repo)] | length) == 1
+                  then (.containerDefinitions[] | select((.image | split("@")[0] | split(":")[0]) == $repo) | .image) = $image
+                  else error("Cannot identify a single app container using the staging ECR repository")
+                  end
+              ' > task-definition.json
+          revision=$(aws ecs register-task-definition --cli-input-json file://task-definition.json \
+            --query 'taskDefinition.taskDefinitionArn' --output text)
+          aws ecs update-service --cluster "$AWS_ECS_CLUSTER" --service "$AWS_ECS_SERVICE" \
+            --task-definition "$revision" --query 'service.serviceName' --output text
+          aws ecs wait services-stable --cluster "$AWS_ECS_CLUSTER" --services "$AWS_ECS_SERVICE"
+          deployed=$(aws ecs describe-services --cluster "$AWS_ECS_CLUSTER" --services "$AWS_ECS_SERVICE" \
+            --query 'services[0].taskDefinition' --output text)
+          if [[ "$deployed" != "$revision" ]]; then
+            echo "::error::The new staging task definition is not serving traffic."
+            exit 1
+          fi
+
+  smoke-tests:
+    needs: deploy-staging
+    if: needs.deploy-staging.outputs.current == 'true'
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - name: Smoke test staging routes
+        env:
+          STAGING_URL: ${{ vars.STAGING_URL }}
+        run: |
+          headers=$(mktemp)
+          trap 'rm -f "$headers"' EXIT
+          check_route() {
+            local path=$1 expected=$2 cookie=${3:-} status attempt
+            for attempt in {1..5}; do
+              if status=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+                --cookie "$cookie" --dump-header "$headers" --max-time 15 "${STAGING_URL%/}$path") &&
+                [[ "$status" =~ $expected ]] && {
+                  [[ -z "$cookie" ]] || grep -Eiq '^set-cookie: (__Secure-)?authjs\.session-token=;.*max-age=0' "$headers"
+                }; then
+                echo "$path returned HTTP $status"
+                return 0
+              fi
+              if (( attempt < 5 )); then sleep 5; fi
+            done
+            echo "::error::$path failed the smoke check after 5 attempts (HTTP $status)"
+            return 1
+          }
+          check_route / '^200$'
+          check_route /coach '^(200|302|307)$'
+          # HTTP 200 alone also occurs on a DB error; successful lookup expires an unknown session cookie.
+          cookie=authjs.session-token
+          if [[ "$STAGING_URL" == https://* ]]; then cookie="__Secure-$cookie"; fi
+          check_route /api/auth/session '^200$' "$cookie=$(openssl rand -hex 24)"
