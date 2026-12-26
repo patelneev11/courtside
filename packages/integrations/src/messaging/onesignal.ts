@@ -43,7 +43,7 @@ export function createOneSignalPushAdapter(config: OneSignalPushConfig): PushAda
         body: payload,
       }, (data) => {
         const { id } = responseRecord(provider, data);
-        if (typeof id !== "string" || !id) throw invalidResponse(provider);
+        if (typeof id !== "string") throw invalidResponse(provider);
         return { id };
       }), fallback);
     },

@@ -26,6 +26,16 @@ describe("OneSignal push adapter", () => {
     });
   });
 
+  it("accepts an empty notification ID when no subscribers match the audience", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>()
+      .mockResolvedValue(Response.json({ id: "", errors: ["All included players are not subscribed"] }));
+    const fallback = vi.fn();
+    const adapter = createOneSignalPushAdapter({ ...config, fetch, fallback });
+
+    await expect(adapter.sendPush(input)).resolves.toEqual({ id: "" });
+    expect(fallback).not.toHaveBeenCalled();
+  });
+
   it("rejects missing or conflicting audience and blank content", async () => {
     const fetch = vi.fn<typeof globalThis.fetch>();
     const fallback = vi.fn();
