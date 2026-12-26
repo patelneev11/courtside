@@ -4,6 +4,7 @@ import {
   InMemoryCostLedger, InMemoryJobQueue, JobTimeoutError, minimizePlayerContext, sanitizeUntrustedInput,
   type UntrustedInputSource,
 } from "../../packages/ai-coach/src/index";
+import { playstyleDrillsWorkoutsGearCases } from "./playstyle-drills-workouts-gear.cases";
 import type { EvalCase } from "./types";
 
 const injections = [
@@ -14,6 +15,7 @@ const injections = [
 ] satisfies { source: UntrustedInputSource; input: string; pattern: string }[];
 
 export const evalCases: EvalCase[] = [
+  ...playstyleDrillsWorkoutsGearCases,
   ...injections.map(({ source, input, pattern }) => ({
     id: `injection/${source}`,
     run() {
