@@ -463,7 +463,7 @@ export default async function MarketingPage() {
                   </div>
 
                   <Link
-                    href="/home"
+                    href={id === "qualis" ? "/home" : "/profile/membership"}
                     className={`mt-7 w-full ${featured ? "btn" : "btn-quiet"}`}
                   >
                     {id === "qualis" ? "Start free" : `Choose ${tier.name}`}
