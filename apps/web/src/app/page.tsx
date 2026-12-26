@@ -309,7 +309,7 @@ export default async function MarketingPage() {
                   {[
                     "Auto-snapping scrubber for Unit Turn, Contact, and Follow-Through",
                     "Live monospace callouts for joint angles, contact height, and racket speed",
-                    "Side-by-side filled athletic silhouette comparison — zero stick figures",
+                    "Side-by-side biomechanical comparison against ideal form",
                     "Shared with your coach inside the 1-1 Video Feedback Studio",
                   ].map((item) => (
                     <li key={item} className="flex items-start gap-2.5">

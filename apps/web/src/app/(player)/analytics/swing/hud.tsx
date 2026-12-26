@@ -2,12 +2,11 @@
 
 import { useState } from "react";
 import type { SwingClip, SwingFrame } from "@/lib/sample/analytics";
-import { PlayerSilhouette } from "@/components/silhouette";
 
 // Midnight Court Charcoal backdrop with Illuminated Clay Orange (#E06D44) and Deep Emerald (#245943) telemetry.
 const GLOW = { filter: "drop-shadow(0 0 4px currentColor)" };
 
-function Figure({
+function TelemetryViewport({
   frame,
   t,
   duration,
@@ -20,14 +19,17 @@ function Figure({
   label: string;
   isIdeal?: boolean;
 }) {
-  const progress = t / duration;
-  // Racket-head trajectory along the forehand low-to-high arc in the 140 x 180 silhouette frame.
-  const px = 30 + progress * 94;
-  const py = 128 - Math.sin(progress * Math.PI) * 34 - progress * 96;
+  const progress = Math.max(0, Math.min(1, t / duration));
+  // Point along the quadratic Bezier swing path M24 134 Q74 114 118 34
+  const inv = 1 - progress;
+  const px = inv * inv * 24 + 2 * inv * progress * 74 + progress * progress * 118;
+  const py = inv * inv * 134 + 2 * inv * progress * 114 + progress * progress * 34;
+
+  const accentColor = isIdeal ? "#245943" : "#E06D44";
 
   return (
     <figure className="flex flex-col overflow-hidden rounded-2xl border border-[#245943]/55 bg-[#111315]">
-      <div className="relative aspect-[5/5.4] overflow-hidden">
+      <div className="relative aspect-[5/4.4] overflow-hidden">
         {/* Subtle biomechanical court-grid lines */}
         <div
           aria-hidden
@@ -39,73 +41,80 @@ function Figure({
           }}
         />
 
-        {/* Minimal corner label */}
-        <div className="absolute left-3 top-3 z-10 flex items-center gap-1.5 rounded-full border border-white/10 bg-[#111315]/80 px-2.5 py-0.5 text-[11px] font-medium text-[#F4F4F2] backdrop-blur-xs">
-          <span className={`size-1.5 rounded-full ${isIdeal ? "bg-[#245943]" : "bg-[#E06D44]"}`} aria-hidden />
-          {label}
+        {/* Minimal corner label + phase */}
+        <div className="absolute inset-x-3 top-3 z-10 flex items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#111315]/80 px-2.5 py-0.5 text-[11px] font-medium text-[#F4F4F2] backdrop-blur-xs">
+            <span className={`size-1.5 rounded-full ${isIdeal ? "bg-[#245943]" : "bg-[#E06D44]"}`} aria-hidden />
+            {label}
+          </span>
+          <span className="font-mono text-[10px] uppercase tracking-wider text-[#9CA3AF]">
+            {frame.phase}
+          </span>
         </div>
 
-        {/* Sleek filled athletic silhouette */}
-        <PlayerSilhouette
-          label={label}
-          className={`absolute inset-x-0 bottom-0 mx-auto h-[88%] fill-current ${
-            isIdeal ? "text-[#245943]/55" : "text-[#F4F4F2]/22"
-          }`}
-        />
-
-        {/* Aligned kinetic tracking overlay (140 x 180 matching PlayerSilhouette) */}
-        <svg viewBox="0 0 140 180" className="absolute inset-x-0 bottom-0 mx-auto h-[88%]" aria-hidden>
-          <path
-            d="M30 128 Q78 106 124 20"
-            fill="none"
-            stroke="#E06D44"
-            strokeOpacity="0.45"
-            strokeWidth="1.2"
-            strokeDasharray="3 2.5"
-          />
-          {/* Shoulder axis & moving contact marker */}
-          <g style={{ color: "#E06D44", ...GLOW }}>
-            <line
-              x1="50"
-              y1="45"
-              x2="85"
-              y2="46"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinecap="round"
-              transform={`rotate(${frame.shoulderTurnDeg / 5} 67 45)`}
-            />
-            <circle cx="50" cy="45" r="1.8" fill="currentColor" transform={`rotate(${frame.shoulderTurnDeg / 5} 67 45)`} />
-            <circle cx="85" cy="46" r="1.8" fill="currentColor" transform={`rotate(${frame.shoulderTurnDeg / 5} 67 45)`} />
-            <circle cx={px} cy={py} r="3.4" fill="currentColor" />
-            <circle cx={px} cy={py} r="7" fill="none" stroke="currentColor" strokeWidth="0.8" strokeOpacity="0.5" />
+        {/* Pure Hawk-Eye kinetic arc & rotation axis visualization */}
+        <svg viewBox="0 0 140 160" role="img" aria-label={`${label} swing telemetry`} className="h-full w-full">
+          {/* Concentric calibration rings */}
+          <g fill="none" stroke="#245943" strokeOpacity="0.28" strokeWidth="0.75">
+            <circle cx="70" cy="88" r="24" />
+            <circle cx="70" cy="88" r="46" strokeDasharray="2 3" />
+            <line x1="16" y1="88" x2="124" y2="88" strokeOpacity="0.2" />
+            <line x1="70" y1="30" x2="70" y2="146" strokeOpacity="0.2" />
           </g>
-          {/* Hip axis & bent lead-knee flexion */}
+
+          {/* Hip rotation axis (Deep Emerald) */}
           <g style={{ color: "#245943", ...GLOW }}>
             <line
-              x1="47"
-              y1="85"
-              x2="75"
-              y2="85"
+              x1="44"
+              y1="88"
+              x2="96"
+              y2="88"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              transform={`rotate(${frame.hipTurnDeg / 2.2} 70 88)`}
+            />
+            <circle cx="44" cy="88" r="2" fill="currentColor" transform={`rotate(${frame.hipTurnDeg / 2.2} 70 88)`} />
+            <circle cx="96" cy="88" r="2" fill="currentColor" transform={`rotate(${frame.hipTurnDeg / 2.2} 70 88)`} />
+          </g>
+
+          {/* Shoulder rotation axis (Illuminated Clay Orange) */}
+          <g style={{ color: "#E06D44", ...GLOW }}>
+            <line
+              x1="38"
+              y1="88"
+              x2="102"
+              y2="88"
               stroke="currentColor"
               strokeWidth="1.8"
               strokeLinecap="round"
-              transform={`rotate(${frame.hipTurnDeg / 5} 61 85)`}
+              transform={`rotate(${frame.shoulderTurnDeg / 2.2} 70 88)`}
             />
-            <polyline
-              points="54,88 33,122 33,157"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <circle cx="33" cy="122" r="2.2" fill="currentColor" />
+            <circle cx="38" cy="88" r="2.1" fill="currentColor" transform={`rotate(${frame.shoulderTurnDeg / 2.2} 70 88)`} />
+            <circle cx="102" cy="88" r="2.1" fill="currentColor" transform={`rotate(${frame.shoulderTurnDeg / 2.2} 70 88)`} />
+          </g>
+
+          {/* Racket low-to-high swing trajectory */}
+          <path
+            d="M24 134 Q74 114 118 34"
+            fill="none"
+            stroke={accentColor}
+            strokeOpacity="0.45"
+            strokeWidth="1.4"
+            strokeDasharray="3 2.5"
+          />
+
+          {/* Live contact / racket-head reticle */}
+          <g style={{ color: accentColor, ...GLOW }}>
+            <circle cx={px} cy={py} r="3.6" fill="currentColor" />
+            <circle cx={px} cy={py} r="8.5" fill="none" stroke="currentColor" strokeWidth="0.9" strokeOpacity="0.55" />
+            <line x1={px - 12} y1={py} x2={px - 6} y2={py} stroke="currentColor" strokeWidth="0.8" strokeOpacity="0.6" />
+            <line x1={px + 6} y1={py} x2={px + 12} y2={py} stroke="currentColor" strokeWidth="0.8" strokeOpacity="0.6" />
           </g>
         </svg>
       </div>
 
-      {/* Clean monospace telemetry bar — never crowds the silhouette */}
+      {/* Clean monospace telemetry bar */}
       <figcaption className="grid grid-cols-3 gap-x-3 gap-y-2 border-t border-white/8 bg-[#1A1F1E]/75 px-3.5 py-2.5 font-mono text-[11px] tabular-nums text-[#F4F4F2]">
         <div>
           <span className="block text-[9.5px] uppercase tracking-wider text-[#9CA3AF]">Shoulders</span>
@@ -147,8 +156,8 @@ export function SwingHud({ clip }: { clip: SwingClip }) {
   return (
     <div>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Figure frame={clip.frames[nearest]} t={t} duration={clip.durationSeconds} label="You" />
-        <Figure frame={clip.ideal[nearest]} t={t} duration={clip.durationSeconds} label="Ideal form" isIdeal />
+        <TelemetryViewport frame={clip.frames[nearest]} t={t} duration={clip.durationSeconds} label="You" />
+        <TelemetryViewport frame={clip.ideal[nearest]} t={t} duration={clip.durationSeconds} label="Ideal form" isIdeal />
       </div>
       <div className="mt-4 rounded-xl border border-ink/8 bg-surface/60 px-4 py-3 dark:border-accent/35 dark:bg-bg/60">
         <label htmlFor="scrub" className="sr-only">Scrub through the swing</label>
