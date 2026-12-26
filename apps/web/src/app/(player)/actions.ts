@@ -34,6 +34,7 @@ import {
 import { requirePlayer, requireUser } from "@/lib/dal";
 import { fieldErrors, isUuid, str, type FormState } from "@/lib/forms";
 import { geocode } from "@/lib/geo";
+import { grantRole } from "@/lib/roles";
 import { stripe } from "@/lib/stripe";
 import { ensureCustomer, priceFor, type BillingInterval } from "@/lib/billing";
 import { expireStaleHolds, HOLD_MINUTES } from "@/lib/booking";
@@ -71,10 +72,13 @@ export async function savePlayerProfile(_: FormState, fd: FormData): Promise<For
   if (moved && !point) return { errors: { homeLocation: ["We couldn’t find that place. Try “City, State”."] } };
 
   const values = { ...parsed.data, lat: point?.lat ?? null, lng: point?.lng ?? null, updatedAt: new Date() };
-  await db
-    .insert(playerProfiles)
-    .values({ userId: user.id, ...values })
-    .onConflictDoUpdate({ target: playerProfiles.userId, set: values });
+  await db.transaction(async (tx) => {
+    await tx
+      .insert(playerProfiles)
+      .values({ userId: user.id, ...values })
+      .onConflictDoUpdate({ target: playerProfiles.userId, set: values });
+    await grantRole(user.id, "player", tx);
+  });
   if (!existing) redirect("/home");
   revalidatePath("/", "layout");
   return { ok: true, message: "Player Card saved." };

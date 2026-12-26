@@ -16,6 +16,7 @@ import { dollarsToCents, fieldErrors, isUuid, str, type FormState } from "@/lib/
 import { stripe } from "@/lib/stripe";
 import { appOrigin } from "@/lib/origin";
 import { geocode } from "@/lib/geo";
+import { grantRole } from "@/lib/roles";
 
 // --- Profile ---
 
@@ -51,10 +52,13 @@ export async function saveProfile(_: FormState, fd: FormData): Promise<FormState
     return { ok: true, message: "Profile saved." };
   }
   // onConflict: a double-submitted onboarding form updates instead of failing.
-  await db
-    .insert(coachProfiles)
-    .values({ userId: user.id, ...parsed.data, ...point })
-    .onConflictDoUpdate({ target: coachProfiles.userId, set: { ...parsed.data, ...point, updatedAt: new Date() } });
+  await db.transaction(async (tx) => {
+    await tx
+      .insert(coachProfiles)
+      .values({ userId: user.id, ...parsed.data, ...point })
+      .onConflictDoUpdate({ target: coachProfiles.userId, set: { ...parsed.data, ...point, updatedAt: new Date() } });
+    await grantRole(user.id, "coach", tx);
+  });
   redirect("/coach");
 }
 

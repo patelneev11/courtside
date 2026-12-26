@@ -7,3 +7,4 @@ export * from "./fees";
 export * from "./time";
 export * from "./playerSchemas";
 export * from "./geo";
+export * from "./auth";

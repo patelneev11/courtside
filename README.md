@@ -50,14 +50,23 @@ There's one app: Next.js serves the pages and runs the backend (server actions, 
 The Player App test seeds its own coach, makes real Anthropic and Stripe test-mode calls (a few cents of AI usage), and deletes its data afterwards.
 
 ```bash
-npm test                                  # unit tests (shared package)
+npm test                                  # unit tests; add TEST_DATABASE_URL for the database and API tests
 npm run dev > /tmp/courtside-dev.log 2>&1 &
+npm run test:e2e:auth -w @courtside/web -- /tmp/courtside-dev.log /tmp/courtside-shots   # sign-up, roles and app sign-in
 npm run test:e2e -w @courtside/web -- /tmp/courtside-dev.log /tmp/courtside-shots   # Coach Portal browser test
 BASE=http://localhost:3000 npm run test:e2e:player -w @courtside/web -- /tmp/courtside-shots   # Player App browser test
 BASE=http://localhost:3000 npm run test:e2e:screens -w @courtside/web -- /tmp/courtside-shots  # sample-data screens, per tier
 ```
 
+`TEST_DATABASE_URL` is any local Postgres whose user may create databases, e.g. `postgres://YOUR_MAC_USERNAME@localhost:5432/postgres`. The tests create a throwaway database and drop it afterwards.
+
 Screens marked **Sample data** (Challenge, Analytics, Messages, reviews, courts, tournaments, gear, text coach, connected apps) have a frontend only. Their data comes from `apps/web/src/lib/sample/`, where each function has the exact shape the backend should return, and their forms post to stubs in `apps/web/src/app/(player)/todo-actions.ts`.
+
+## API
+
+- `GET /api/v1/me`: the signed-in user and their roles (`player`, `coach`, `club_admin`), by web cookie or `Authorization: Bearer <token>`.
+- App sign-in (PKCE): open `/mobile/authorize?redirect_uri=courtside://auth&code_challenge=…&code_challenge_method=S256&state=…` in the system browser, then `POST /api/v1/auth/mobile/token` with `{ code, codeVerifier }` for a token.
+- `club_admin` is only granted by hand: `npm run db:grant-club-admin -w @courtside/web -- someone@example.com`.
 
 ## Layout
 
