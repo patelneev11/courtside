@@ -183,12 +183,14 @@ function classifyStroke(prep: Keypoints, contact: Keypoints, dominantHand: "left
 function frameMetrics(frames: PoseFrame[], angles: JointAngles, i: number, contactIndex: number) {
   const { calibration, keypoints } = frames[i];
   const { a, b, elapsedMs } = racketPoints(frames, i);
+  const segmentLengthCm = (from: Point, to: Point, scale: NonNullable<PoseFrame["calibration"]>) =>
+    Math.hypot((to.x - from.x) * scale.xCmPerUnit, (to.y - from.y) * scale.yCmPerUnit);
   return {
     ...angles,
     contactPointHeightCm: calibration && i === contactIndex && keypoints.racketHead.y <= calibration.groundY
       ? (calibration.groundY - keypoints.racketHead.y) * calibration.yCmPerUnit : null,
     racketHeadSpeedKmh: calibration
-      ? Math.hypot((b.x - a.x) * calibration.xCmPerUnit, (b.y - a.y) * calibration.yCmPerUnit) / elapsedMs * 36
+      ? (segmentLengthCm(a, keypoints.racketHead, calibration) + segmentLengthCm(keypoints.racketHead, b, calibration)) / elapsedMs * 36
       : null,
   };
 }

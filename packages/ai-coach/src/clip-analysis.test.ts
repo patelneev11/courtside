@@ -51,6 +51,21 @@ describe("clip analysis", () => {
     expect(hud.silhouetteComparison.ideal?.[1].angles.shoulderRotationDeg).toBe(0);
   });
 
+  it("computes racket speed along both segments when the racket reverses direction at contact", async () => {
+    const frames = clipFrames.map((frame, i) => ({
+      ...frame,
+      timestampMs: i === 1 ? 80 : frame.timestampMs,
+      keypoints: { ...frame.keypoints, racketHead: i === 1 ? { x: 0.55, y: 0.6 } : { x: 0.85, y: 0.5 } },
+      calibration: { xCmPerUnit: 200, yCmPerUnit: 100, groundY: 0.9 },
+    }));
+    const result = await analyzeClip(clipInput, dependencies(frames));
+    const segmentCm = Math.hypot(60, 10);
+    expect(result.metrics.racketHeadSpeedKmh).toBeCloseTo(2 * segmentCm / 200 * 36);
+    const speedCallouts = result.hud.callouts.filter(({ metric }) => metric === "racketHeadSpeedKmh");
+    expect(speedCallouts[0].value).toBeCloseTo(segmentCm / 80 * 36);
+    expect(speedCallouts[2].value).toBeCloseTo(segmentCm / 120 * 36);
+  });
+
   it("honors a stroke hint and estimates contact without fabricating missing calibration or an ideal pose", async () => {
     const frames = clipFrames.map(({ frameIndex, timestampMs, keypoints }) => ({ frameIndex, timestampMs, keypoints }));
     const result = await analyzeClip({ ...clipInput, strokeHint: "backhand" }, dependencies(frames));
