@@ -48,15 +48,21 @@ separate from competition standings and skill ratings.
 - Record each result revision, formula version and before/after ratings
   idempotently. Replay confirmed events in stable confirmation order after
   corrections so later ratings remain explainable.
-- Restrict under-18 players to junior divisions and junior-only matching;
+- Ask for date of birth in a server-side age check at onboarding, before
+  enabling matchmaking or collecting covered data. Treat missing or unverified
+  age as unknown: disable matching and covered data collection until verified.
+  Restrict under-18 players to junior divisions and junior-only matching;
   no adult–minor matching outside coach-run classes. Default minors' ratings
-  and match history to private and enforce COPPA parental consent before
-  collecting covered data from under-13 players.
-- Enforce blocks server-side in matchmaking and reject score and Honor Score
-  submissions between blocked players. Route existing score disputes through
-  moderators. Honor Score stays separate from skill: blind individual
-  submissions and identities and publish only delayed aggregate averages
-  after at least five ratings, never a per-match change.
+  and match history to private; obtain verifiable parental consent under
+  COPPA before collecting covered data from under-13 players.
+- Enforce blocks server-side for future matchmaking, direct contact and Honor
+  Score submissions. For already scheduled or played matches, route scores
+  and evidence privately to authorized moderators for rating and standings
+  resolution, without direct opponent submissions or contact. A block neither
+  erases the match nor resets the 48-hour confirm-or-dispute deadline.
+  Honor Score stays separate from skill: blind individual submissions and
+  identities and publish only delayed aggregate averages after at least five
+  ratings, never a per-match change.
 
 ## Consequences
 
