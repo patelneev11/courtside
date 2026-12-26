@@ -8,7 +8,10 @@
 The Book screen's `apps/web/src/lib/sample/book.ts` shows sample clubs and
 slots; the current `booking` table handles lessons and classes, not partner court
 reservations. CourtReserve API access is plan- and club-specific (Scale or
-Enterprise). PlayYourCourt is a competing service, not a club booking system.
+Enterprise). The founder's Courtside bot operating manual (`bot_ops.pdf`,
+p. 33, “Spec risks”) drops PlayYourCourt and directs a booking-link fallback.
+Unlike `CLAUDE.md`, v1 excludes PlayYourCourt and uses that fallback for
+spreadsheet clubs instead of a webhook or admin portal.
 
 ## Options considered
 
@@ -32,22 +35,38 @@ display, and integer cents with currency for prices.
 | `book` | Confirm a valid hold and return the provider reservation reference. |
 | `cancel` | Release a hold or cancel a reservation; distinguish canceled, denied and unknown outcomes. |
 
-The booking service owns eligibility, Stripe coordination and confirmations.
-Use a stable operation key for writes; apply timeouts and bounded backoff,
-and reconcile an ambiguous write before retrying if the vendor cannot dedupe.
-Normalize unavailable, expired and provider-error outcomes. Authorize payment
-against a live hold and capture after the club confirms. If either step fails
-definitively, unwind the other (release or cancel with the club; void an
-uncaptured payment). Reconcile uncertain outcomes before retrying or offering a
-second booking; send push and email confirmation only when both the
-reservation and payment are settled.
+**Checkout.** A club has one payment mode: use in-app Stripe only for API
+integrations where Courtside is merchant of record, or link out when the club
+collects directly. Never charge in Courtside in the latter mode. For in-app
+checkout, authorize against a live hold and capture after the club confirms;
+apply ADR 0004's deadline for splits. Send push and email confirmation only
+once both settle. If either fails definitively, unwind the other. If the club
+rejects the cancel, or the payment reversal fails, flag an operator-alerted
+reconciliation queue and suppress confirmation and repeat checkout. Operators
+resolve the club booking and retry failed reversals; void uncaptured payments
+and fully refund captured amounts for failed bookings without making the
+player wait for a club-side cancellation. Courtside absorbs unrecovered costs.
+
+**Outages.** Allow three seconds per provider request and eight seconds total
+with bounded backoff. Use a stable operation key for writes and reconcile
+ambiguous writes before retrying. Cache successful availability for at most
+30 seconds per club and time range, for display only; recheck live at hold.
+On failure show “Live availability unavailable” and the approved booking link
+if configured. Do not show stale slots as bookable or offer link-out for an
+unresolved in-app attempt; show its pending status instead.
+
+**Security.** Store per-club API keys, OAuth tokens and webhook secrets
+encrypted in a server-side secrets manager scoped to `club_id`; never put
+them in client bundles or plaintext database columns. Redact them from logs
+and Sentry. Validate fallback URLs against an HTTPS allowlist and pin outbound
+vendor API base URLs per adapter; do not follow redirects to unapproved hosts.
+Share only necessary player PII and verify third-party data terms and the DPA
+before activating each club.
 
 ## Consequences
 
 Onboard CourtReserve or PlayByPoint club by club after founder approval and
 sandbox verification; add Club Automation or Rec when a signed partner needs
-it. Do not integrate PlayYourCourt. If a club has no usable API or cannot
-support safe checkout, link to its configured booking page: no live-slot
-claim, Courtside charge or confirmation. Test expiry, slot races, duplicate or
-timed-out writes, payment failure after reservation and the link-only path;
+it. Link-only clubs have no live-slot claim, Courtside charge or confirmation.
+Test slot races, timeouts, split expiry, failed unwinds and the link-only path;
 at least one pilot partner must pass in-app booking and payment.
