@@ -159,13 +159,13 @@ function racketPoints(frames: PoseFrame[], i: number) {
 
 function strokeMarkers(frames: PoseFrame[], angles: JointAngles[]) {
   const last = frames.length - 1;
-  const markedContact = frames.findIndex(({ ballContact }, i) => i > 0 && i < last && ballContact);
+  const markedContact = frames.findIndex(({ ballContact }) => ballContact);
   const contact = markedContact >= 0 ? markedContact : bestFrame(1, last, (i) => {
     const { a, b, elapsedMs } = racketPoints(frames, i);
     return distance(a, b) / elapsedMs;
   });
-  const unitTurn = bestFrame(0, contact, (i) => angles[i].shoulderRotationDeg + angles[i].hipTurnDeg);
-  const followThrough = bestFrame(contact + 1, frames.length, (i) =>
+  const unitTurn = contact === 0 ? 0 : bestFrame(0, contact, (i) => angles[i].shoulderRotationDeg + angles[i].hipTurnDeg);
+  const followThrough = contact === last ? last : bestFrame(contact + 1, frames.length, (i) =>
     distance(frames[contact].keypoints.racketHead, frames[i].keypoints.racketHead));
   return { unit_turn: frames[unitTurn], contact: frames[contact], follow_through: frames[followThrough], contactIndex: contact };
 }

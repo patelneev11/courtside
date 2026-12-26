@@ -62,6 +62,17 @@ describe("clip analysis", () => {
   });
 
   it.each([
+    { contactIndex: 0, phaseFrames: [0, 0, 2] },
+    { contactIndex: clipFrames.length - 1, phaseFrames: [0, 2, 2] },
+  ])("honors provider-marked contact on boundary frame $contactIndex", async ({ contactIndex, phaseFrames }) => {
+    const frames = clipFrames.map((frame, i) => ({ ...frame, ballContact: i === contactIndex }));
+    const result = await analyzeClip(clipInput, dependencies(frames));
+    expect(result.hud.scrubberMarkers.map(({ phase, frameIndex }) => [phase, frameIndex])).toEqual([
+      ["unit_turn", phaseFrames[0]], ["contact", phaseFrames[1]], ["follow_through", phaseFrames[2]],
+    ]);
+  });
+
+  it.each([
     { expected: "backhand", prep: { x: 0.1, y: 0.5 }, contact: { x: 0.55, y: 0.5 } },
     { expected: "serve", prep: { x: 0.85, y: 0.5 }, contact: { x: 0.55, y: 0.2 } },
     { expected: "overhead", prep: { x: 0.85, y: 0.2 }, contact: { x: 0.55, y: 0.2 } },
