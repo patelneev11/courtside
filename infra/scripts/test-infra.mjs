@@ -60,6 +60,12 @@ test("validation reads the process environment when no file is passed", () => {
   assert.equal(result.status, 0, result.stderr);
 });
 
+test("runtime validation does not require the Sentry release token", () => {
+  const { SENTRY_AUTH_TOKEN, ...env } = parseEnv(read(template("prod")));
+  const result = validate("prod", undefined, { env });
+  assert.equal(result.status, 0, result.stderr);
+});
+
 for (const stage of ["staging", "prod"]) {
   test(stage + " requires an HTTPS Auth URL and a matching Sentry environment", (t) => {
     const file = join(scratch(t), ".env");
