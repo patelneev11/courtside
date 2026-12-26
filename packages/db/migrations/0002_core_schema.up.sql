@@ -58,7 +58,7 @@ CREATE INDEX court_availability_club_time_idx ON court_availability (club_id, st
 
 CREATE TABLE court_booking (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  court_id uuid NOT NULL REFERENCES court ON DELETE CASCADE,
+  court_id uuid NOT NULL REFERENCES court, -- a booked court can't be deleted
   booked_by text NOT NULL REFERENCES player_profile ON DELETE CASCADE,
   starts_at timestamptz NOT NULL,
   ends_at timestamptz NOT NULL CHECK (ends_at > starts_at),

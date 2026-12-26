@@ -346,6 +346,14 @@ describe.skipIf(!url)("database", () => {
         FROM court_booking`).rejects.toThrow(/exclusion constraint/);
     });
 
+    it("does not let a club admin delete a booked court and its payment history", async () => {
+      await expect(run("seed-admin-01", "DELETE FROM court WHERE id IN (SELECT court_id FROM court_booking)"))
+        .rejects.toThrow(/foreign key/);
+      expect(await run("seed-admin-01", `DELETE FROM court
+        WHERE club_id = 'c1000000-0000-4000-8000-000000000001' AND name <> (SELECT name FROM court c
+          JOIN court_booking b ON b.court_id = c.id)`)).toBe(2);
+    });
+
     it("keeps junior and adult divisions and matches apart", async () => {
       await expect(sql`INSERT INTO division_player VALUES ('d1000000-0000-4000-8000-000000000001', ${P(13)})`)
         .rejects.toThrow(/does not fit/);
