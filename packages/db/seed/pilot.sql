@@ -15,14 +15,16 @@ SELECT md5(c.id::text || n)::uuid, c.id, 'Court ' || n,
   CASE WHEN c.booking_system = 'playbypoint' THEN 'indoor' WHEN c.booking_system = 'courtreserve' AND n = 3 THEN 'clay' ELSE 'hard' END,
   c.booking_system = 'playbypoint',
   CASE c.booking_system WHEN 'manual' THEN 1600 WHEN 'courtreserve' THEN 3000 ELSE 4400 END
-FROM club c, generate_series(1, 3) n;
+FROM club c, generate_series(1, 3) n
+WHERE c.id IN ('c1000000-0000-4000-8000-000000000001', 'c1000000-0000-4000-8000-000000000002', 'c1000000-0000-4000-8000-000000000003');
 
 -- Hourly slots, 8:00-20:00, for the next 14 days
 INSERT INTO court_availability (club_id, court_id, starts_at, ends_at, price_cents)
 SELECT c.club_id, c.id, t, t + interval '1 hour', c.price_per_hour_cents
 FROM court c,
   LATERAL (SELECT ((current_date + d) + make_time(h, 0, 0)) AT TIME ZONE 'America/Chicago' AS t
-           FROM generate_series(1, 14) d, generate_series(8, 19) h) s;
+           FROM generate_series(1, 14) d, generate_series(8, 19) h) s
+WHERE c.club_id IN ('c1000000-0000-4000-8000-000000000001', 'c1000000-0000-4000-8000-000000000002', 'c1000000-0000-4000-8000-000000000003');
 
 -- Players 01-12 are adults, 13-14 are juniors. Coaches 01-02. One club admin.
 INSERT INTO "user" (id, name, email, "emailVerified")
@@ -59,7 +61,7 @@ SELECT user_id,
   (current_date - CASE WHEN user_id IN ('seed-player-13', 'seed-player-14') THEN interval '15 years' ELSE interval '31 years' END)::date,
   CASE WHEN user_id = 'seed-player-02' THEN 'Tennis elbow, right arm (fake)' ELSE '' END,
   user_id IN ('seed-player-01', 'seed-player-02', 'seed-player-03')
-FROM player_profile;
+FROM player_profile WHERE user_id LIKE 'seed-player-%';
 
 -- Coaches, classes, lessons
 
@@ -93,7 +95,7 @@ INSERT INTO booking (id, player_id, coach_id, kind, class_id, starts_at, duratio
 
 INSERT INTO payment (payer_id, booking_id, amount_cents, platform_fee_cents, status, stripe_payment_intent_id)
 SELECT player_id, id, total_cents, player_fee_cents + coach_commission_cents, 'succeeded', 'pi_test_seed_booking_' || right(id::text, 1)
-FROM booking;
+FROM booking WHERE id::text LIKE 'b0000000-0000-4000-8000-%';
 
 INSERT INTO payout (coach_id, amount_cents, status, stripe_payout_id, arrival_date) VALUES
   ('seed-coach-01', 12500, 'paid', 'po_test_seed_1', current_date - 2),
@@ -106,7 +108,8 @@ INSERT INTO court_booking (id, court_id, booked_by, starts_at, ends_at, price_ce
 SELECT 'cb000000-0000-4000-8000-000000000001', court_id, 'seed-player-01', starts_at, ends_at, 1600, 0, 79, 1679, 'paid'
 FROM court_availability WHERE club_id = 'c1000000-0000-4000-8000-000000000001'
 ORDER BY starts_at, court_id LIMIT 1;
-UPDATE court_availability a SET status = 'booked' FROM court_booking b WHERE a.court_id = b.court_id AND a.starts_at = b.starts_at;
+UPDATE court_availability a SET status = 'booked' FROM court_booking b
+WHERE b.id = 'cb000000-0000-4000-8000-000000000001' AND a.court_id = b.court_id AND a.starts_at = b.starts_at;
 
 INSERT INTO court_booking_share (id, court_booking_id, player_id, amount_cents, status) VALUES
   ('c5000000-0000-4000-8000-000000000001', 'cb000000-0000-4000-8000-000000000001', 'seed-player-02', 840, 'paid');
@@ -192,17 +195,19 @@ LEFT JOIN LATERAL (
   ) s
   WHERE m.division_id = dp.division_id AND m.status IN ('confirmed', 'forfeit')
 ) r ON true
+WHERE dp.division_id::text LIKE 'd1000000-0000-4000-8000-%'
 GROUP BY dp.division_id, dp.player_id;
 
 INSERT INTO player_rating (player_id, format, rating, confidence)
 SELECT user_id, f, 1000 + ntrp * 100 + right(user_id, 2)::int * 3, 0.5
-FROM player_profile, unnest(ARRAY['singles', 'doubles']) f;
+FROM player_profile, unnest(ARRAY['singles', 'doubles']) f
+WHERE user_id LIKE 'seed-player-%';
 
 INSERT INTO rating_history (player_id, match_id, format, rating_before, rating_after)
 SELECT r.player_id, m.id, r.format, r.rating - CASE WHEN mp.side = m.winner_side THEN 12 ELSE -12 END, r.rating
 FROM match m JOIN match_player mp ON mp.match_id = m.id JOIN division d ON d.id = m.division_id
 JOIN player_rating r ON r.player_id = mp.player_id AND r.format = d.format
-WHERE m.status = 'confirmed';
+WHERE m.status = 'confirmed' AND m.id IN (SELECT md5('match' || n)::uuid FROM seed_match);
 
 -- Player 07 gets six Honor Score ratings (visible); everyone else stays under five.
 INSERT INTO honor_rating (match_id, rater_id, ratee_id, score)
@@ -223,7 +228,8 @@ FROM (VALUES
   (4, 'seed-player-03', 'sub', 3.5, 3.5, 'Need a sub this week.', 'matched'),
   (5, 'seed-player-13', 'casual', 2.5, 3.5, 'Junior hit.', 'open')
 ) v(n, author, kind, lo, hi, note, status);
-INSERT INTO gauntlet_post_meet (post_id, club_id) SELECT id, 'c1000000-0000-4000-8000-000000000001' FROM gauntlet_post;
+INSERT INTO gauntlet_post_meet (post_id, club_id) SELECT id, 'c1000000-0000-4000-8000-000000000001' FROM gauntlet_post
+WHERE id::text LIKE '90000000-0000-4000-8000-%';
 INSERT INTO gauntlet_response (post_id, player_id, status) VALUES
   ('90000000-0000-4000-8000-000000000001', 'seed-player-07', 'pending'),
   ('90000000-0000-4000-8000-000000000004', 'seed-player-04', 'accepted');

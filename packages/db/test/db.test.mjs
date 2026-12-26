@@ -124,6 +124,53 @@ describe.skipIf(!url)("database", () => {
       expect(await others()).toEqual(before);
     }, 60_000);
 
+    it("seeds beside existing records without touching them", async () => {
+      const db = await freshDb("courtside_test_existing");
+      await up(db);
+      const id = (n) => `eeeeeeee-0000-4000-8000-00000000000${n}`;
+      await db.unsafe(`
+        INSERT INTO city VALUES ('${id(1)}', 'Elsewhere', 'WI', 'America/Chicago');
+        INSERT INTO "user" (id, email) VALUES ('real-a', 'a@real.test'), ('real-b', 'b@real.test');
+        INSERT INTO player_profile (user_id, display_name, dominant_hand, backhand, preferred_surface, home_location,
+          radius_miles, timezone) VALUES ('real-a', 'A', 'right', 'two-handed', 'hard', 'x', 10, 'America/Chicago'),
+          ('real-b', 'B', 'right', 'two-handed', 'hard', 'x', 10, 'America/Chicago');
+        INSERT INTO coach_profile (user_id, display_name, city, timezone, hourly_rate_cents)
+          VALUES ('real-b', 'B', 'x', 'America/Chicago', 100);
+        INSERT INTO booking (player_id, coach_id, kind, starts_at, duration_minutes, price_cents, player_fee_cents,
+          stripe_fee_cents, total_cents, coach_commission_cents)
+          VALUES ('real-a', 'real-b', 'lesson', now(), 60, 100, 0, 0, 100, 0);
+        INSERT INTO club (id, city_id, name, address, lat, lng, booking_system)
+          VALUES ('${id(2)}', '${id(1)}', 'Real Club', 'x', 0, 0, 'manual');
+        INSERT INTO court (id, club_id, name, surface, price_per_hour_cents) VALUES ('${id(3)}', '${id(2)}', '1', 'hard', 100);
+        INSERT INTO court_availability (club_id, court_id, starts_at, ends_at, price_cents)
+          VALUES ('${id(2)}', '${id(3)}', '2030-01-01', '2030-01-02', 100);
+        INSERT INTO court_booking (court_id, booked_by, starts_at, ends_at, price_cents, player_fee_cents, stripe_fee_cents,
+          total_cents) VALUES ('${id(3)}', 'real-a', '2030-01-01', '2030-01-02', 100, 0, 0, 100);
+        INSERT INTO league VALUES ('${id(4)}', '${id(1)}', 'Real League');
+        INSERT INTO season (id, league_id, name, starts_on, weeks) VALUES ('${id(5)}', '${id(4)}', 'S', current_date, 6);
+        INSERT INTO division (id, season_id, name, level, format) VALUES ('${id(6)}', '${id(5)}', 'D', 3.5, 'singles');
+        INSERT INTO player_private (user_id, birth_date) VALUES ('real-a', '1990-01-01'), ('real-b', '1990-01-01');
+        INSERT INTO division_player (division_id, player_id) VALUES ('${id(6)}', 'real-a'), ('${id(6)}', 'real-b');
+        INSERT INTO match (id, division_id, status, score, winner_side, confirmed_at)
+          VALUES ('${id(7)}', '${id(6)}', 'confirmed', '[[6,0]]', 1, now());
+        INSERT INTO match_player VALUES ('${id(7)}', 'real-a', 1), ('${id(7)}', 'real-b', 2);
+        INSERT INTO player_rating (player_id, format, rating, confidence) VALUES ('real-a', 'singles', 1500, 1);
+        INSERT INTO gauntlet_post (id, author_id, city_id, kind, level_min, level_max, starts_at)
+          VALUES ('${id(8)}', 'real-a', '${id(1)}', 'casual', 3, 4, now());`);
+      const tables = (await db`SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY 1`).map((r) => r.tablename);
+      const existing = async () => {
+        const rows = [];
+        for (const t of tables) {
+          const found = await db.unsafe(`SELECT r::text AS x FROM "${t}" r WHERE r::text ~ 'real-|eeeeeeee-' ORDER BY 1`);
+          rows.push(...found.map((r) => `${t} ${r.x}`));
+        }
+        return rows;
+      };
+      const before = await existing();
+      await seed(db);
+      expect(await existing()).toEqual(before);
+    }, 60_000);
+
     it("reverses with data in every table", async () => {
       const db = await freshDb("courtside_test_data");
       await up(db);
