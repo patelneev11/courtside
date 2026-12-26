@@ -26,6 +26,13 @@ function TelemetryViewport({
   const py = inv * inv * 134 + 2 * inv * progress * 114 + progress * progress * 34;
 
   const accentColor = isIdeal ? "#245943" : "#E06D44";
+  // Geometric knee-bend angle vector centered at (70, 134): sharper angle for deeper knee bend.
+  const halfRad = ((frame.kneeBendDeg * Math.PI) / 180) / 2;
+  const arm = 18;
+  const kx1 = 70 - Math.sin(halfRad) * arm;
+  const ky1 = 134 - Math.cos(halfRad) * arm;
+  const kx2 = 70 + Math.sin(halfRad) * arm;
+  const ky2 = 134 - Math.cos(halfRad) * arm;
 
   return (
     <figure className="flex flex-col overflow-hidden rounded-2xl border border-[#245943]/55 bg-[#111315]">
@@ -92,6 +99,19 @@ function TelemetryViewport({
             />
             <circle cx="38" cy="88" r="2.1" fill="currentColor" transform={`rotate(${frame.shoulderTurnDeg / 2.2} 70 88)`} />
             <circle cx="102" cy="88" r="2.1" fill="currentColor" transform={`rotate(${frame.shoulderTurnDeg / 2.2} 70 88)`} />
+          </g>
+
+          {/* Knee-bend angle vector (Deep Emerald, dynamic to frame.kneeBendDeg) */}
+          <g style={{ color: "#245943", ...GLOW }}>
+            <polyline
+              points={`${kx1.toFixed(1)},${ky1.toFixed(1)} 70,134 ${kx2.toFixed(1)},${ky2.toFixed(1)}`}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <circle cx="70" cy="134" r="2" fill="currentColor" />
           </g>
 
           {/* Racket low-to-high swing trajectory */}
