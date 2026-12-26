@@ -95,6 +95,16 @@ describe.each([
 });
 
 describe("club HTTP boundary", () => {
+  it("rejects a custom non-sandbox origin unless live API access is allowed", () => {
+    const options = { apiKey: "sandbox-key", baseUrl: "https://courtreserve.example/v1" };
+    expect(() => createCourtReserveAdapter(options)).toThrow(expect.objectContaining({
+      provider: "courtreserve", code: "LIVE_KEY_REJECTED",
+      userMessage: "This club integration is configured for test mode.", retryable: false,
+    }));
+    expect(createCourtReserveAdapter({ ...options, allowLiveApi: true }).mode).toBe("sandbox");
+    expect(createCourtReserveAdapter({ ...options, baseUrl: "https://courtreserve.sandbox.example/custom" }).mode).toBe("sandbox");
+  });
+
   it("retries rate limits and server errors with backoff", async () => {
     const fetchImpl = vi.fn<typeof fetch>()
       .mockResolvedValueOnce(new Response("busy", { status: 429 }))

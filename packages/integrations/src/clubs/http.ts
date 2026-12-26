@@ -25,14 +25,16 @@ export function invalidClubResponse(provider: ClubApiProvider): IntegrationError
 export function createClubHttp(provider: ClubApiProvider, sandboxBaseUrl: string, {
   apiKey, baseUrl, environment = "sandbox", allowLiveApi = false, fetchImpl = fetch, externalCallOptions,
 }: ClubApiOptions) {
-  if (environment !== "sandbox" && environment !== "live") {
-    throw invalidClubRequest(provider, "An invalid club API environment was configured.");
-  }
-  if (environment === "live" && !allowLiveApi) {
+  function rejectLiveApi(): never {
     throw new IntegrationError({
       provider, code: "LIVE_KEY_REJECTED", userMessage: "This club integration is configured for test mode.", retryable: false,
     });
   }
+
+  if (environment !== "sandbox" && environment !== "live") {
+    throw invalidClubRequest(provider, "An invalid club API environment was configured.");
+  }
+  if (environment === "live" && !allowLiveApi) rejectLiveApi();
   const key = apiKey?.trim();
   if (!key || !/^[\x21-\x7e]+$/.test(key)) {
     throw new IntegrationError({
@@ -43,6 +45,9 @@ export function createClubHttp(provider: ClubApiProvider, sandboxBaseUrl: string
     throw invalidClubRequest(provider, "A live club API base URL must be configured explicitly.");
   }
   const base = parseHttpsUrl(provider, baseUrl ?? sandboxBaseUrl);
+  if (environment === "sandbox" && baseUrl !== undefined && !allowLiveApi && base.origin !== new URL(sandboxBaseUrl).origin) {
+    rejectLiveApi();
+  }
   if (base.search || base.hash) {
     throw invalidClubRequest(provider, "The club API base URL cannot contain a query or fragment.");
   }
