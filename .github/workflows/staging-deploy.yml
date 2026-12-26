@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: staging-deploy
+  group: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.conclusion != 'success' && format('staging-deploy-skip-{0}', github.run_id) || 'staging-deploy' }}
   cancel-in-progress: false
 
 permissions:
