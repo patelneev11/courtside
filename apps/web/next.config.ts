@@ -3,7 +3,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
-  transpilePackages: ["@courtside/shared"],
+  transpilePackages: ["@courtside/shared", "@courtside/ui"],
   // Workout plans accept a photo of the player's equipment (up to 5 MB).
   experimental: { serverActions: { bodySizeLimit: "6mb" } },
   turbopack: {
