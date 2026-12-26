@@ -29,3 +29,11 @@ variable "monthly_budget_usd" {
 variable "budget_alert_email" {
   type = string
 }
+
+variable "sign_in_requests_per_5_minutes" {
+  type = number
+  validation {
+    condition     = var.sign_in_requests_per_5_minutes >= 10 && var.sign_in_requests_per_5_minutes <= 2000000000 && floor(var.sign_in_requests_per_5_minutes) == var.sign_in_requests_per_5_minutes
+    error_message = "Supply a whole-number rate limit from 10 to 2000000000 requests per IP."
+  }
+}

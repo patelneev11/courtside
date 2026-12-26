@@ -10,7 +10,8 @@
     },
     {
       "slug": "api",
-      "platform": "node"
+      "platform": "node",
+      "note": "API routes are currently part of apps/web; use this project once a standalone API service is split out."
     }
   ],
   "environments": [

@@ -2,8 +2,8 @@
 
 **Roll back first, investigate after.** Announce the rollback, identify the last known-good release, and use its tested rollback plan. Record founder approval before any production rollback.
 
-1. In the release record, identify the environment's AWS region, account, ECS cluster, ECS service and known-good **task-definition revision ARN**. The revision must use a retained immutable image and be tagged `courtside:release=<sha-or-tag>`. Confirm that it remains compatible with the current Supabase schema and secrets. If not, stop and follow the reviewed migration recovery plan; do not automatically reverse a migration.
-2. Select the matching AWS profile. Set `ROLLBACK_STAGING_REGION`, `ROLLBACK_STAGING_ACCOUNT_ID`, `ROLLBACK_STAGING_CLUSTER`, `ROLLBACK_STAGING_SERVICE` and `ROLLBACK_STAGING_TASK_DEFINITION` from that record. For production use the same suffixes under `ROLLBACK_PROD_`. First run:
+1. In the release record, identify the environment's AWS region and known-good **task-definition revision ARN**. The revision must use a retained immutable image and be tagged `courtside:release=<sha-or-tag>`. Confirm that it remains compatible with the current Supabase schema and secrets. If not, stop and follow the reviewed migration recovery plan; do not automatically reverse a migration.
+2. Select the matching AWS profile. Load `COURTSIDE_STAGING_AWS_ACCOUNT_ID` and `COURTSIDE_PROD_AWS_ACCOUNT_ID` from protected operator configuration, not from the release record. The script targets only `courtside-<env>` / `courtside-<env>-web` in that account; scope each environment's IAM role to its service and restrict production role access to approved operators. Set `ROLLBACK_STAGING_REGION` and `ROLLBACK_STAGING_TASK_DEFINITION` from the release record. For production use the same suffixes under `ROLLBACK_PROD_`. First run:
    ```sh
    infra/rollback/rollback.sh --env staging --release v0.1.0 --dry-run
    ```

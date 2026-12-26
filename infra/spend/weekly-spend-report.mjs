@@ -7,15 +7,17 @@ function required(key) {
   return value;
 }
 
-function awsSpend(account, start, end) {
+function awsSpend(accounts, start, end) {
   if (start === end) return 0;
+  const filter = accounts.length
+    ? ["--filter", JSON.stringify({ Dimensions: { Key: "LINKED_ACCOUNT", Values: accounts } })]
+    : [];
   let totals;
   try {
     totals = JSON.parse(execFileSync("aws", [
       "ce", "get-cost-and-usage", "--region", "us-east-1", "--no-cli-pager", "--output", "json",
       "--time-period", "Start=" + start + ",End=" + end, "--granularity", "DAILY",
-      "--metrics", "UnblendedCost", "--filter",
-      JSON.stringify({ Dimensions: { Key: "LINKED_ACCOUNT", Values: [account] } }),
+      "--metrics", "UnblendedCost", ...filter,
     ], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 30000 })).ResultsByTime;
   } catch {
     throw new Error("AWS Cost Explorer query failed; check AWS CLI, credentials and billing permissions");
@@ -78,17 +80,22 @@ try {
   let awsWeek = 25;
   let aiWeek = new Map([["Example model", 10]]);
   let monthTotal = 85;
+  let accounts = [];
   const dryRun = values["dry-run"];
 
   if (!dryRun) {
     budget = Number(required("SPEND_MONTHLY_BUDGET_USD"));
     if (!Number.isFinite(budget) || budget <= 0) throw new Error("SPEND_MONTHLY_BUDGET_USD must be positive");
-    const account = required("SPEND_AWS_ACCOUNT_ID");
-    if (!/^[0-9]{12}$/.test(account)) throw new Error("SPEND_AWS_ACCOUNT_ID must be a 12-digit account ID");
+    if (process.env.AWS_LINKED_ACCOUNTS !== undefined) {
+      accounts = [...new Set(process.env.AWS_LINKED_ACCOUNTS.split(",").map((id) => id.trim()))];
+      if (!accounts.every((id) => /^[0-9]{12}$/.test(id))) {
+        throw new Error("AWS_LINKED_ACCOUNTS must be a comma-separated list of 12-digit account IDs");
+      }
+    }
     const key = required("ANTHROPIC_ADMIN_API_KEY");
 
-    awsWeek = awsSpend(account, weekStart, endDay);
-    const awsMonth = awsSpend(account, monthStart, endDay);
+    awsWeek = awsSpend(accounts, weekStart, endDay);
+    const awsMonth = awsSpend(accounts, monthStart, endDay);
     const aiMonth = await anthropicSpend(key, monthStart, endDay);
     aiWeek = await anthropicSpend(key, weekStart, endDay);
     monthTotal = awsMonth + sum(aiMonth);
@@ -105,9 +112,11 @@ try {
     "Reporting window: " + weekStart + " to " + endDay + " (UTC, end exclusive)",
     "",
     "## AWS",
+    "- Account scope: " + (accounts.length ? accounts.join(", ") : "all accounts visible to Cost Explorer"),
     "- Weekly cost: " + dollars(awsWeek),
     "",
     "## Anthropic",
+    "- Scope: entire Anthropic organization",
     "- Weekly cost: " + dollars(sum(aiWeek)),
     ...[...aiWeek].map(([model, amount]) => "  - " + model + ": " + dollars(amount)),
     "",

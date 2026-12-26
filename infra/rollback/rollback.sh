@@ -40,18 +40,28 @@ fi
 
 prefix="ROLLBACK_$(printf '%s' "$environment" | tr '[:lower:]' '[:upper:]')"
 region_var=${prefix}_REGION
-account_var=${prefix}_ACCOUNT_ID
 cluster_var=${prefix}_CLUSTER
 service_var=${prefix}_SERVICE
 task_var=${prefix}_TASK_DEFINITION
 region=${!region_var:?Set $region_var from the release record}
-account=${!account_var:?Set $account_var from the release record}
-cluster=${!cluster_var:?Set $cluster_var from the release record}
-service=${!service_var:?Set $service_var from the release record}
 task=${!task_var:?Set $task_var from the release record}
 
-[[ "$account" =~ ^[0-9]{12}$ ]] || die "Invalid $account_var"
-task_prefix="arn:aws:ecs:$region:$account:task-definition/"
+staging_account=${COURTSIDE_STAGING_AWS_ACCOUNT_ID:?Set the trusted staging AWS account ID}
+prod_account=${COURTSIDE_PROD_AWS_ACCOUNT_ID:?Set the trusted production AWS account ID}
+[[ "$staging_account" =~ ^[0-9]{12}$ && "$prod_account" =~ ^[0-9]{12}$ && "$staging_account" != "$prod_account" ]] ||
+  die "Staging and production must have distinct 12-digit AWS account IDs."
+account=$staging_account
+if [[ "$environment" == prod ]]; then account=$prod_account; fi
+
+cluster_name="courtside-$environment"
+service_name="$cluster_name-web"
+[[ "${!cluster_var-$cluster_name}" == "$cluster_name" && "${!service_var-$service_name}" == "$service_name" ]] ||
+  die "ECS cluster/service overrides must match $cluster_name/$service_name."
+
+ecs_arn="arn:aws:ecs:$region:$account"
+cluster="$ecs_arn:cluster/$cluster_name"
+service="$ecs_arn:service/$cluster_name/$service_name"
+task_prefix="$ecs_arn:task-definition/"
 [[ "$task" == "$task_prefix"* && "$task" =~ :[0-9]+$ ]] ||
   die "$task_var must be a revision ARN in the selected account and region."
 
