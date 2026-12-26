@@ -21,7 +21,7 @@ export default async function SchedulePage() {
     <div className="flex flex-col gap-6">
       <section className="card">
         <h2 className="mb-4 font-semibold text-accent dark:text-ink">This week</h2>
-        <div className="grid gap-2 md:grid-cols-7">
+        <div className="grid gap-2 lg:grid-cols-7">
           {week.map((date, day) => (
             <div key={date} className={`rounded-xl bg-bg p-3 ${date === today ? "ring-2 ring-primary" : ""}`}>
               <p className="mb-2 text-sm font-medium">

@@ -9,3 +9,4 @@ Screens that use sample data show a "Sample data" tag; remove `sample` from the
 
 Buttons and forms on these screens call the server actions in
 `src/app/(player)/todo-actions.ts`, which do nothing yet and say so.
+The coach notification form calls `sendNotification` in `src/app/coach/actions.ts`, which does the same.
