@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, StyleSheet, useColorScheme, View } from "react-native";
 import * as Linking from "expo-linking";
 import { StatusBar } from "expo-status-bar";
@@ -26,6 +26,8 @@ function CourtsideApp() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [sessionCookie, setSessionCookie] = useState<string | null>(null);
   const [deepLinkError, setDeepLinkError] = useState<string | null>(null);
+  const sessionRef = useRef<AuthSession | null>(null);
+  sessionRef.current = session;
 
   const handleCompleteLink = useCallback(
     async (link: string) => {
@@ -63,8 +65,10 @@ function CourtsideApp() {
   }, [apiBaseUrl]);
 
   useEffect(() => {
+    if (bootstrapping) return;
+
     const maybeHandleUrl = (url: string | null) => {
-      if (!url || !parseSignInLink(url)) return;
+      if (sessionRef.current || !url || !parseSignInLink(url)) return;
       handleCompleteLink(url).catch((err) => {
         setDeepLinkError(err instanceof Error ? err.message : "Could not verify sign-in link.");
       });
@@ -73,7 +77,7 @@ function CourtsideApp() {
     Linking.getInitialURL().then(maybeHandleUrl).catch(() => {});
     const sub = Linking.addEventListener("url", (event) => maybeHandleUrl(event.url));
     return () => sub.remove();
-  }, [handleCompleteLink]);
+  }, [bootstrapping, handleCompleteLink]);
 
   const handleRequestLink = useCallback(
     async (email: string) => {
