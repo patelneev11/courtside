@@ -8,7 +8,7 @@
     @slot;
   }
   @media (prefers-color-scheme: dark) {
-    &:where(:not([data-theme="day"]), :not([data-theme="day"]) *) {
+    &:where(:root:not([data-theme="day"]), :root:not([data-theme="day"]) *) {
       @slot;
     }
   }
