@@ -1,0 +1,27 @@
+{
+  "projects": [
+    {
+      "slug": "web",
+      "platform": "javascript-nextjs"
+    },
+    {
+      "slug": "mobile",
+      "platform": "react-native"
+    },
+    {
+      "slug": "api",
+      "platform": "node"
+    }
+  ],
+  "environments": [
+    "dev",
+    "staging",
+    "prod"
+  ],
+  "sendDefaultPii": false,
+  "releases": {
+    "identifier": "git-commit-sha",
+    "trackDeployments": true,
+    "uploadSourceMaps": true
+  }
+}

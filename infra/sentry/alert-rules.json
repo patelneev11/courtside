@@ -1,0 +1,25 @@
+{
+  "projects": [
+    "web",
+    "mobile",
+    "api"
+  ],
+  "environments": [
+    "dev",
+    "staging",
+    "prod"
+  ],
+  "rules": [
+    {
+      "name": "Error spike",
+      "metric": "error_count",
+      "windowMinutes": 5,
+      "threshold": 20,
+      "comparison": "greater_than",
+      "action": {
+        "type": "bug_ticket",
+        "assignee": "CEO"
+      }
+    }
+  ]
+}
