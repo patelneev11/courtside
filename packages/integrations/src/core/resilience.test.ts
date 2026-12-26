@@ -76,4 +76,14 @@ describe("external calls", () => {
     expect(new IntegrationError({ ...options, cause: message })).toMatchObject({ message: redacted, cause: redacted });
     expect(new IntegrationError({ ...options, cause: new Error(message) }).cause).toMatchObject({ message: redacted });
   });
+
+  it("redacts messaging and Maps credentials", () => {
+    const keys = ["re_fixture-01", "AIzaFixture-02", "os_v2_app_fixture-03", `AC${"ab".repeat(16)}`, `SK${"09".repeat(16)}`];
+    const message = keys.join(", ");
+    const redacted = keys.map(() => "[REDACTED SECRET]").join(", ");
+    expect(redactSecrets(message)).toBe(redacted);
+    expect(new IntegrationError({
+      provider: "fixture", code: "AUTH", userMessage: "Authentication failed.", retryable: false, cause: new Error(message),
+    }).cause).toMatchObject({ message: redacted });
+  });
 });

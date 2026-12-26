@@ -4,6 +4,8 @@ export type IntegrationErrorCode =
   | "NETWORK"
   | "AUTH"
   | "INVALID_REQUEST"
+  | "OPT_OUT"
+  | "COMPLIANCE_BLOCKED"
   | "PROVIDER_ERROR"
   | "LIVE_KEY_REJECTED"
   | "WEBHOOK_SIGNATURE_INVALID";
@@ -18,7 +20,7 @@ interface IntegrationErrorOptions {
 }
 
 export function redactSecrets(text: string): string {
-  return text.replace(/\b(?:sk|rk|whsec)_[\w-]+/g, "[REDACTED SECRET]");
+  return text.replace(/\b(?:(?:sk|rk|whsec|re|os_v2_app)_[\w-]+|AIza[\w-]+|(?:AC|SK)[0-9a-fA-F]{32}\b)/g, "[REDACTED SECRET]");
 }
 
 export class IntegrationError extends Error {
