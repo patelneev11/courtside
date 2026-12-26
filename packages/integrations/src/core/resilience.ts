@@ -6,6 +6,7 @@ export interface RetryOptions {
   maxDelayMs?: number;
   sleep?: (ms: number) => Promise<void>;
   random?: () => number;
+  shouldRetry?: (error: IntegrationError) => boolean;
 }
 
 export async function withTimeout<T>(provider: string, timeoutMs: number, call: (signal: AbortSignal) => Promise<T>): Promise<T> {
@@ -33,12 +34,13 @@ export async function withRetry<T>(call: () => Promise<T>, {
   maxDelayMs = 2_000,
   sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   random = Math.random,
+  shouldRetry = () => true,
 }: RetryOptions = {}): Promise<T> {
   for (let attempt = 1; ; attempt++) {
     try {
       return await call();
     } catch (error) {
-      if (!(error instanceof IntegrationError) || !error.retryable || attempt >= maxAttempts) throw error;
+      if (!(error instanceof IntegrationError) || !error.retryable || attempt >= maxAttempts || !shouldRetry(error)) throw error;
       const ceiling = Math.min(maxDelayMs, baseDelayMs * 2 ** (attempt - 1));
       await sleep(Math.round(ceiling * (0.5 + random() / 2)));
     }
