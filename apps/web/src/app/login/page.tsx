@@ -34,7 +34,11 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       console.error("[login] email sign-in failed", e);
       redirect(`/login?next=${encodeURIComponent(redirectTo)}&error=EmailSignin`);
     }
-    redirect("/login/check-email");
+    redirect(
+      redirectTo === "/home"
+        ? "/login/check-email"
+        : `/login/check-email?next=${encodeURIComponent(redirectTo)}`,
+    );
   }
   async function withGoogle() {
     "use server";

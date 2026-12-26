@@ -1,7 +1,9 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { MailCheck } from "lucide-react";
 import { BrandLink } from "@/components/brand";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { BackToSignInLink } from "./back-link";
 
 export default function CheckEmailPage() {
   return (
@@ -22,9 +24,15 @@ export default function CheckEmailPage() {
               We sent you a sign-in link. Open it on this device to continue.
             </p>
           </div>
-          <Link href="/login" className="btn-quiet text-xs">
-            Back to sign in
-          </Link>
+          <Suspense
+            fallback={
+              <Link href="/login" className="btn-quiet text-xs">
+                Back to sign in
+              </Link>
+            }
+          >
+            <BackToSignInLink />
+          </Suspense>
         </div>
       </main>
     </div>
