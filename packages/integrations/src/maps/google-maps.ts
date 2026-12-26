@@ -71,7 +71,7 @@ function decodeDistanceMatrix(data: unknown, destinations: readonly Coordinates[
     const destination = destinations[destinationIndex];
     if (condition === "ROUTE_NOT_FOUND") {
       results[destinationIndex] = {
-        destination, source: "google_maps", status: "not_found", distanceMeters: null, durationSeconds: null,
+        destination, source: "google_maps", status: "no_route", distanceMeters: null, durationSeconds: null,
       };
       continue;
     }

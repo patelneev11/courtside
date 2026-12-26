@@ -70,7 +70,7 @@ describe("Google Maps adapter", () => {
     expect(fetch).not.toHaveBeenCalled();
     await expect(adapter.getDistances(distance)).resolves.toEqual([
       { destination: far, source: "google_maps", status: "ok", distanceMeters: 1400, durationSeconds: 600.25 },
-      { destination: near, source: "google_maps", status: "not_found", distanceMeters: null, durationSeconds: null },
+      { destination: near, source: "google_maps", status: "no_route", distanceMeters: null, durationSeconds: null },
     ]);
     const [url, init] = fetch.mock.calls[0];
     expect(url).toBe("https://routes.googleapis.com/distanceMatrix/v2:computeRouteMatrix");
