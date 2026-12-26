@@ -1,0 +1,146 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      player-e2e:
+        description: Run the player suite against external test services (main only)
+        type: boolean
+        default: false
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  lint-and-typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx next typegen
+        working-directory: apps/web
+      - run: npm run typecheck
+      - run: npm run lint -w @courtside/web
+
+  unit-and-api-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  migration-dry-run:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/courtside_test
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: courtside_test
+        ports: [5432:5432]
+        options: --health-cmd "pg_isready -U postgres -d courtside_test" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: printf 'DATABASE_URL=%s\n' "$DATABASE_URL" > apps/web/.env.local
+      - run: npm run db:migrate -w @courtside/web
+      - run: npx drizzle-kit check
+        working-directory: apps/web
+
+  build-and-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/courtside_test
+      AUTH_URL: http://localhost:3000
+      BASE: http://localhost:3000
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: courtside_test
+        ports: [5432:5432]
+        options: --health-cmd "pg_isready -U postgres -d courtside_test" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: |
+          printf 'DATABASE_URL=%s\nAUTH_URL=%s\nAUTH_SECRET=%s\n' \
+            "$DATABASE_URL" "$AUTH_URL" "$(openssl rand -hex 32)" > apps/web/.env.local
+      - run: npm run db:migrate -w @courtside/web
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+        working-directory: apps/web
+      - name: Coach E2E
+        working-directory: apps/web
+        run: |
+          # The magic-link log is only available in dev mode.
+          run_dir=$(mktemp -d)
+          node ../../node_modules/next/dist/bin/next dev > "$run_dir/server.log" 2>&1 &
+          next_pid=$!
+          trap 'kill "$next_pid" 2>/dev/null || true; wait "$next_pid" || true' EXIT
+          curl --fail --silent --show-error --retry 30 --retry-delay 2 \
+            --retry-connrefused --max-time 60 "$BASE/login" > /dev/null
+          # The existing script prints failures without setting a nonzero exit status.
+          npm run test:e2e -- "$run_dir/server.log" "$run_dir/screenshots" | tee "$run_dir/results"
+          ! grep -q '^FAIL' "$run_dir/results"
+      - name: Player E2E
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.player-e2e
+        working-directory: apps/web
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.E2E_ANTHROPIC_API_KEY }}
+          GOOGLE_MAPS_API_KEY: ${{ secrets.E2E_GOOGLE_MAPS_API_KEY }}
+          STRIPE_SECRET_KEY: ${{ secrets.E2E_STRIPE_SECRET_KEY }}
+        run: |
+          : "${ANTHROPIC_API_KEY:?Missing E2E_ANTHROPIC_API_KEY}"
+          : "${GOOGLE_MAPS_API_KEY:?Missing E2E_GOOGLE_MAPS_API_KEY}"
+          [[ "$STRIPE_SECRET_KEY" == sk_test_* ]] || { echo 'A Stripe test secret key is required'; exit 1; }
+          run_dir=$(mktemp -d)
+          node ../../node_modules/next/dist/bin/next start > "$run_dir/server.log" 2>&1 &
+          next_pid=$!
+          trap 'kill "$next_pid" 2>/dev/null || true' EXIT
+          curl --fail --silent --show-error --retry 30 --retry-delay 2 \
+            --retry-connrefused --max-time 60 "$BASE/login" > /dev/null
+          npm run test:e2e:player -- "$run_dir/screenshots" | tee "$run_dir/results"
+          ! grep -q '^FAIL' "$run_dir/results"
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: |
+          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo:ro" \
+            ghcr.io/gitleaks/gitleaks:v8.24.3 git --redact /repo

@@ -1,0 +1,103 @@
+name: Staging Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: staging-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy-staging:
+    runs-on: ubuntu-latest
+    environment: staging
+    outputs:
+      configured: ${{ steps.config.outputs.configured }}
+    steps:
+      - name: Check staging configuration
+        id: config
+        env:
+          STAGING_URL: ${{ vars.STAGING_URL }}
+          STAGING_DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+          AWS_STAGING_DEPLOY_ROLE_ARN: ${{ secrets.AWS_STAGING_DEPLOY_ROLE_ARN }}
+          AWS_REGION: ${{ vars.AWS_REGION }}
+          AWS_ECS_CLUSTER: ${{ vars.AWS_ECS_CLUSTER }}
+          AWS_ECS_SERVICE: ${{ vars.AWS_ECS_SERVICE }}
+        run: |
+          if [[ -z "$STAGING_URL" || -z "$STAGING_DATABASE_URL" || -z "$AWS_STAGING_DEPLOY_ROLE_ARN" ||
+                -z "$AWS_REGION" || -z "$AWS_ECS_CLUSTER" || -z "$AWS_ECS_SERVICE" ]]; then
+            echo "::notice::Skipping staging deployment and smoke tests: staging variables or secrets are not configured."
+            echo 'configured=false' >> "$GITHUB_OUTPUT"
+          else
+            echo 'configured=true' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.config.outputs.configured == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.config.outputs.configured == 'true'
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+        if: steps.config.outputs.configured == 'true'
+      - name: Migrate staging database
+        if: steps.config.outputs.configured == 'true'
+        env:
+          DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+        run: |
+          umask 077
+          printf 'DATABASE_URL=%s\n' "$DATABASE_URL" > apps/web/.env.local
+          npm run db:migrate -w @courtside/web
+      - uses: aws-actions/configure-aws-credentials@v4
+        if: steps.config.outputs.configured == 'true'
+        with:
+          role-to-assume: ${{ secrets.AWS_STAGING_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Build web app
+        if: steps.config.outputs.configured == 'true'
+        env:
+          AUTH_URL: ${{ vars.STAGING_URL }}
+        run: npm run build -w @courtside/web
+      - name: Deploy staging ECS service
+        if: steps.config.outputs.configured == 'true'
+        env:
+          AWS_ECS_CLUSTER: ${{ vars.AWS_ECS_CLUSTER }}
+          AWS_ECS_SERVICE: ${{ vars.AWS_ECS_SERVICE }}
+        run: |
+          # The infra staging target must publish the release image used by this service.
+          aws ecs update-service --cluster "$AWS_ECS_CLUSTER" --service "$AWS_ECS_SERVICE" \
+            --force-new-deployment --query 'service.serviceName' --output text
+          aws ecs wait services-stable --cluster "$AWS_ECS_CLUSTER" --services "$AWS_ECS_SERVICE"
+
+  smoke-tests:
+    needs: deploy-staging
+    # Check environment-scoped vars in the deploy job, where they are available.
+    if: needs.deploy-staging.outputs.configured == 'true'
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - name: Smoke test staging routes
+        env:
+          STAGING_URL: ${{ vars.STAGING_URL }}
+        run: |
+          check_route() {
+            local path=$1 expected=$2 status attempt
+            for attempt in {1..5}; do
+              if status=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+                --max-time 15 "${STAGING_URL%/}$path") && [[ "$status" =~ $expected ]]; then
+                echo "$path returned HTTP $status"
+                return 0
+              fi
+              if (( attempt < 5 )); then sleep 5; fi
+            done
+            echo "::error::$path returned HTTP $status after 5 attempts"
+            return 1
+          }
+          check_route / '^200$'
+          check_route /coach '^(200|302|307)$'
