@@ -4,3 +4,8 @@ export * from "./stripe/client";
 export * from "./stripe/connect";
 export * from "./stripe/payments";
 export * from "./stripe/webhooks";
+export * from "./stream/adapter";
+export * from "./stream/webhooks";
+export * from "./health/types";
+export * from "./health/appleHealth";
+export * from "./health/healthConnect";
