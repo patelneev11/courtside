@@ -34,8 +34,14 @@ Server-side rules remain authoritative.
 Use native modules and development builds where device integrations need
 them rather than requiring every feature to run in Expo Go. Keep watch
 companions native: Expo is the phone framework, not the watch runtime.
-Watch session recording is separate from live line calling, which the bot
-playbook defers to v2.
+
+**V1 scope divergence:** [CLAUDE.md](../../CLAUDE.md) and the
+[Courtside spec](../courtside-spec.pdf) include live line calling on
+wearables in V1, with Apple Watch as a target. The founder's *Courtside bot
+operating manual* (`bot_ops.pdf`, “Spec risks,” p. 33; not checked into
+this repo) defers live line calling to V2. That deferral does not apply
+to watch session recording. Reconcile the spec and `CLAUDE.md` with the
+manual before planning line-calling work.
 
 ## Consequences
 
