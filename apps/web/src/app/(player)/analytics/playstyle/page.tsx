@@ -1,6 +1,6 @@
 import { requirePlayer } from "@/lib/dal";
 import { getPlaystyleReport, PLAYSTYLES } from "@/lib/sample/analytics";
-import { PlayerSilhouette } from "@/components/silhouette";
+import { CourtMark } from "@/components/brand";
 import { Locked, PageHeader, Panel, SubNav } from "@/components/ui";
 import { ANALYTICS_SECTIONS } from "../nav";
 
@@ -27,8 +27,8 @@ export default async function PlaystylePage() {
       {header}
       <div className="grid gap-4 lg:grid-cols-3">
         <Panel sample className="flex flex-col items-center text-center">
-          <div className="flex size-40 items-center justify-center rounded-full bg-surface">
-            <PlayerSilhouette label={`${r.playstyle} badge`} className="h-28 fill-current text-primary" />
+          <div className="flex size-24 items-center justify-center rounded-2xl border border-ink/10 bg-bg dark:border-accent/40 dark:bg-bg/60">
+            <CourtMark size={48} />
           </div>
           <p className="eyebrow mt-4">Your playstyle</p>
           <h2 className="text-xl font-semibold">{r.playstyle}</h2>

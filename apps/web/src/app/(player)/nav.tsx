@@ -24,13 +24,17 @@ function Tabs({ path, variant }: { path: string; variant: "side" | "bottom" }) {
         aria-current={active ? "page" : undefined}
         className={
           variant === "side"
-            ? `flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
-                active ? "bg-primary/10 text-primary" : "text-muted hover:bg-surface hover:text-ink"
+            ? `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all ${
+                active
+                  ? "bg-primary/12 text-primary shadow-[inset_2px_0_0_var(--cs-primary)]"
+                  : "text-muted hover:bg-bg/80 hover:text-ink dark:hover:bg-accent/20"
               }`
-            : `flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-medium ${active ? "text-primary" : "text-muted"}`
+            : `flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] font-medium transition-colors ${
+                active ? "text-primary" : "text-muted"
+              }`
         }
       >
-        <Icon size={variant === "side" ? 18 : 22} strokeWidth={1.5} aria-hidden />
+        <Icon size={variant === "side" ? 18 : 20} strokeWidth={1.5} aria-hidden />
         {label}
       </Link>
     );
@@ -49,7 +53,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Player"
-      className="fixed inset-x-0 bottom-0 z-20 flex border-t border-ink/10 bg-bg pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="fixed inset-x-0 bottom-0 z-20 flex border-t border-ink/10 bg-bg/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden dark:border-accent/35"
     >
       <Tabs path={usePathname()} variant="bottom" />
     </nav>
@@ -63,7 +67,10 @@ export function NavFallback({ variant }: { variant: "side" | "bottom" }) {
       <Tabs path="" variant="side" />
     </nav>
   ) : (
-    <nav aria-label="Player" className="fixed inset-x-0 bottom-0 z-20 flex border-t border-ink/10 bg-bg md:hidden">
+    <nav
+      aria-label="Player"
+      className="fixed inset-x-0 bottom-0 z-20 flex border-t border-ink/10 bg-bg/90 backdrop-blur-md md:hidden dark:border-accent/35"
+    >
       <Tabs path="" variant="bottom" />
     </nav>
   );
