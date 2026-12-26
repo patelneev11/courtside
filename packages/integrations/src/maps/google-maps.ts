@@ -59,38 +59,36 @@ function decodeCourts(data: unknown): CourtPlace[] {
 }
 
 function decodeDistanceMatrix(data: unknown, destinations: readonly Coordinates[]): DistanceResult[] {
-  const { status, rows } = responseRecord(provider, data);
-  switch (status) {
-    case "OVER_QUERY_LIMIT": throw normalizeIntegrationError(provider, { status: 429 });
-    case "UNKNOWN_ERROR": throw normalizeIntegrationError(provider, { status: 503 });
-    case "OVER_DAILY_LIMIT":
-    case "REQUEST_DENIED": throw normalizeIntegrationError(provider, { status: 403 });
-    case "INVALID_REQUEST":
-    case "MAX_ELEMENTS_EXCEEDED":
-    case "MAX_DIMENSIONS_EXCEEDED": invalidRequest(provider, "Google Maps could not accept the distance request.");
-    case "OK": break;
-    default: throw invalidResponse(provider);
-  }
-  if (!Array.isArray(rows) || rows.length !== 1) throw invalidResponse(provider);
-  const { elements } = responseRecord(provider, rows[0]);
-  if (!Array.isArray(elements) || elements.length !== destinations.length) throw invalidResponse(provider);
-  return destinations.map((destination, index) => {
-    const { status, distance, duration } = responseRecord(provider, elements[index]);
-    if (status === "ZERO_RESULTS" || status === "NOT_FOUND" || status === "MAX_ROUTE_LENGTH_EXCEEDED") {
-      return {
-        destination, source: "google_maps", status: status === "NOT_FOUND" ? "not_found" : "no_route",
-        distanceMeters: null, durationSeconds: null,
-      };
-    }
-    if (status !== "OK") throw invalidResponse(provider);
-    const { value: distanceMeters } = responseRecord(provider, distance);
-    const { value: durationSeconds } = responseRecord(provider, duration);
-    if (typeof distanceMeters !== "number" || !Number.isFinite(distanceMeters) || distanceMeters < 0 ||
-        typeof durationSeconds !== "number" || !Number.isFinite(durationSeconds) || durationSeconds < 0) {
+  if (!Array.isArray(data) || data.length !== destinations.length) throw invalidResponse(provider);
+  const results: DistanceResult[] = [];
+  for (const element of data) {
+    const { originIndex = 0, destinationIndex = 0, status = {}, condition, distanceMeters = 0, duration } =
+      responseRecord(provider, element);
+    if (originIndex !== 0 || typeof destinationIndex !== "number" || !Number.isInteger(destinationIndex) ||
+        destinationIndex < 0 || destinationIndex >= destinations.length || results[destinationIndex]) {
       throw invalidResponse(provider);
     }
-    return { destination, source: "google_maps", status: "ok", distanceMeters, durationSeconds };
-  });
+    const destination = destinations[destinationIndex];
+    if (condition === "ROUTE_NOT_FOUND") {
+      results[destinationIndex] = {
+        destination, source: "google_maps", status: "not_found", distanceMeters: null, durationSeconds: null,
+      };
+      continue;
+    }
+    const { code = 0 } = responseRecord(provider, status);
+    if (code === 4) throw normalizeIntegrationError(provider, { status: 408 });
+    if (code === 8) throw normalizeIntegrationError(provider, { status: 429 });
+    if (code === 13 || code === 14) throw normalizeIntegrationError(provider, { status: 503 });
+    if (condition !== "ROUTE_EXISTS" || code !== 0 || typeof distanceMeters !== "number" ||
+        !Number.isInteger(distanceMeters) || distanceMeters < 0 ||
+        typeof duration !== "string" || !/^\d+(?:\.\d{1,9})?s$/.test(duration)) {
+      throw invalidResponse(provider);
+    }
+    const durationSeconds = Number(duration.slice(0, -1));
+    if (!Number.isFinite(durationSeconds)) throw invalidResponse(provider);
+    results[destinationIndex] = { destination, source: "google_maps", status: "ok", distanceMeters, durationSeconds };
+  }
+  return results;
 }
 
 export function createGoogleMapsAdapter(config: GoogleMapsConfig): MapsAdapter {
@@ -131,13 +129,19 @@ export function createGoogleMapsAdapter(config: GoogleMapsConfig): MapsAdapter {
       if (!destinations.length) return [];
       if (destinations.length > 25) invalidRequest(provider, "Distance requests support up to 25 destinations.");
       destinations.forEach(validateCoordinates);
-      const coordinatePair = ({ lat, lng }: Coordinates) => `${lat},${lng}`;
-      const url = new URL("https://maps.googleapis.com/maps/api/distancematrix/json");
-      url.search = new URLSearchParams({
-        origins: coordinatePair(origin), destinations: destinations.map(coordinatePair).join("|"), key: apiKey,
-      }).toString();
+      const toWaypoint = ({ lat, lng }: Coordinates) => ({ waypoint: { location: { latLng: { latitude: lat, longitude: lng } } } });
       return withProviderFallback(provider, input,
-        () => request(url, { method: "GET" }, (data) => decodeDistanceMatrix(data, destinations)),
+        () => request("https://routes.googleapis.com/distanceMatrix/v2:computeRouteMatrix", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Goog-Api-Key": apiKey,
+            "X-Goog-FieldMask": "originIndex,destinationIndex,status,condition,distanceMeters,duration",
+          },
+          body: JSON.stringify({
+            origins: [toWaypoint(origin)], destinations: destinations.map(toWaypoint), travelMode: "DRIVE",
+          }),
+        }, (data) => decodeDistanceMatrix(data, destinations)),
         enableHaversineFallback ? () => destinations.map((destination) => ({
           destination, source: "haversine_fallback", status: "ok",
           distanceMeters: haversineDistanceMeters(origin, destination), durationSeconds: null,

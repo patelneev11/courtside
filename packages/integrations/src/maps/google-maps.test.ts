@@ -61,28 +61,41 @@ describe("Google Maps adapter", () => {
   });
 
   it("preserves destination order and routes with no result in a distance matrix", async () => {
-    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(Response.json({
-      status: "OK", rows: [{ elements: [
-        { status: "OK", distance: { value: 1400 }, duration: { value: 240 } },
-        { status: "ZERO_RESULTS" },
-      ] }],
-    }));
+    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(Response.json([
+      { originIndex: 0, destinationIndex: 1, condition: "ROUTE_NOT_FOUND", status: {} },
+      { originIndex: 0, destinationIndex: 0, condition: "ROUTE_EXISTS", status: {}, distanceMeters: 1400, duration: "600.25s" },
+    ]));
     const adapter = createGoogleMapsAdapter({ ...config, fetch });
     await expect(adapter.getDistances({ ...distance, destinations: [] })).resolves.toEqual([]);
     expect(fetch).not.toHaveBeenCalled();
     await expect(adapter.getDistances(distance)).resolves.toEqual([
-      { destination: far, source: "google_maps", status: "ok", distanceMeters: 1400, durationSeconds: 240 },
-      { destination: near, source: "google_maps", status: "no_route", distanceMeters: null, durationSeconds: null },
+      { destination: far, source: "google_maps", status: "ok", distanceMeters: 1400, durationSeconds: 600.25 },
+      { destination: near, source: "google_maps", status: "not_found", distanceMeters: null, durationSeconds: null },
     ]);
     const [url, init] = fetch.mock.calls[0];
-    const endpoint = new URL(String(url));
-    expect(endpoint.origin + endpoint.pathname).toBe("https://maps.googleapis.com/maps/api/distancematrix/json");
-    expect(Object.fromEntries(endpoint.searchParams)).toEqual({ key: config.apiKey, origins: "0,0", destinations: "0,0.01|0,0.001" });
-    expect(init).toMatchObject({ method: "GET", signal: expect.any(AbortSignal) });
+    expect(url).toBe("https://routes.googleapis.com/distanceMatrix/v2:computeRouteMatrix");
+    expect(init).toMatchObject({
+      method: "POST", signal: expect.any(AbortSignal),
+      headers: {
+        "Content-Type": "application/json", "X-Goog-Api-Key": config.apiKey,
+        "X-Goog-FieldMask": "originIndex,destinationIndex,status,condition,distanceMeters,duration",
+      },
+    });
+    expect(JSON.parse(String(init?.body))).toEqual({
+      origins: [{ waypoint: { location: { latLng: { latitude: 0, longitude: 0 } } } }],
+      destinations: [
+        { waypoint: { location: { latLng: { latitude: 0, longitude: 0.01 } } } },
+        { waypoint: { location: { latLng: { latitude: 0, longitude: 0.001 } } } },
+      ],
+      travelMode: "DRIVE",
+    });
   });
 
-  it("retries Google matrix errors carried in HTTP 200 and falls back to Haversine", async () => {
-    const fetch = vi.fn<typeof globalThis.fetch>().mockImplementation(async () => Response.json({ status: "UNKNOWN_ERROR" }));
+  it("retries transient route element errors carried in HTTP 200 and falls back to Haversine", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>().mockImplementation(async () => Response.json([
+      { originIndex: 0, destinationIndex: 0, status: { code: 14 } },
+      { originIndex: 0, destinationIndex: 1, condition: "ROUTE_NOT_FOUND", status: {} },
+    ]));
     const adapter = createGoogleMapsAdapter({ ...config, fetch, retry });
     await expect(adapter.getDistances(distance)).resolves.toEqual([
       { destination: far, source: "haversine_fallback", status: "ok", distanceMeters: expect.closeTo(1111.949, 2), durationSeconds: null },
@@ -92,13 +105,23 @@ describe("Google Maps adapter", () => {
   });
 
   it("does not degrade on denied requests or if the distance fallback is disabled", async () => {
-    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValueOnce(Response.json({ status: "REQUEST_DENIED" }))
+    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValueOnce(new Response(null, { status: 403 }))
       .mockResolvedValueOnce(new Response(null, { status: 503 }));
     const noRetry = { maxAttempts: 1 };
     await expect(createGoogleMapsAdapter({ ...config, fetch }).getDistances(distance)).rejects.toMatchObject({ code: "AUTH" });
     await expect(createGoogleMapsAdapter({ ...config, fetch, retry: noRetry, enableHaversineFallback: false }).getDistances(distance))
       .rejects.toMatchObject({ code: "PROVIDER_ERROR" });
     expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("rejects ambiguous matrix entries or an unparseable duration", async () => {
+    const route = { originIndex: 0, destinationIndex: 0, condition: "ROUTE_EXISTS", distanceMeters: 0, duration: "0s" };
+    const fetch = vi.fn<typeof globalThis.fetch>()
+      .mockResolvedValueOnce(Response.json([route, route]))
+      .mockResolvedValueOnce(Response.json([{ ...route, duration: "600" }]));
+    const adapter = createGoogleMapsAdapter({ ...config, fetch, enableHaversineFallback: false });
+    await expect(adapter.getDistances(distance)).rejects.toMatchObject({ code: "PROVIDER_ERROR" });
+    await expect(adapter.getDistances({ origin, destinations: [origin] })).rejects.toMatchObject({ code: "PROVIDER_ERROR" });
   });
 
   it("aborts a timed-out court search and retries with a new signal", async () => {
