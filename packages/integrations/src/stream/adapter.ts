@@ -117,7 +117,8 @@ export class CloudflareStreamAdapter implements VideoAdapter {
     if (!VIDEO_PURPOSES.includes(purpose)) invalidRequest("A valid video purpose is required.");
     if (!ownerId.trim()) invalidRequest("A video owner is required.");
     validateRange(maxDurationSeconds, "maxDurationSeconds", 1, 36_000);
-    validateRange(expiresInSeconds, "expiresInSeconds", 2 * 60, 6 * 60 * 60);
+    // Cloudflare requires the expiry to be more than 2 minutes ahead.
+    validateRange(expiresInSeconds, "expiresInSeconds", 2 * 60 + 1, 6 * 60 * 60);
 
     const expiresAt = new Date(this.#now() + expiresInSeconds * 1000).toISOString();
     const body = {

@@ -37,6 +37,10 @@ describe("CloudflareStreamAdapter", () => {
     });
   });
 
+  it("accepts an upload expiry just over 2 minutes", async () => {
+    await expect(setup(upload()).adapter.createDirectUpload({ ...input, expiresInSeconds: 121 })).resolves.toMatchObject({ expiresAt: "2030-01-01T00:02:01.000Z" });
+  });
+
   it("repeats a direct upload only after a rate limit", async () => {
     const limited = setup(status(429), upload());
     await expect(limited.adapter.createDirectUpload(input)).resolves.toMatchObject({ videoId });
@@ -49,7 +53,7 @@ describe("CloudflareStreamAdapter", () => {
   });
 
   it.each([
-    [{ ownerId: " " }], [{ maxDurationSeconds: 0 }], [{ maxDurationSeconds: 1.5 }], [{ expiresInSeconds: 60 }], [{ purpose: "other" as "clip" }],
+    [{ ownerId: " " }], [{ maxDurationSeconds: 0 }], [{ maxDurationSeconds: 1.5 }], [{ expiresInSeconds: 120 }], [{ purpose: "other" as "clip" }],
   ])("rejects invalid upload input %j without calling the provider", async (override) => {
     const { adapter, fetch } = setup();
     await expect(adapter.createDirectUpload({ ...input, ...override })).rejects.toMatchObject({ code: "INVALID_REQUEST" });
