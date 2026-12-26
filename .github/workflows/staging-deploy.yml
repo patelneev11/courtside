@@ -60,11 +60,6 @@ jobs:
         with:
           role-to-assume: ${{ secrets.AWS_STAGING_DEPLOY_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
-      - name: Build web app
-        if: steps.config.outputs.configured == 'true'
-        env:
-          AUTH_URL: ${{ vars.STAGING_URL }}
-        run: npm run build -w @courtside/web
       - name: Deploy staging ECS service
         if: steps.config.outputs.configured == 'true'
         env:
