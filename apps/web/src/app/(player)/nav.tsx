@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { catchError } from "next/error";
 import { Activity, CalendarPlus, House, Sparkles, Trophy, UserRound, type LucideIcon } from "lucide-react";
 
 // Player tabs, in spec order.
@@ -24,7 +25,7 @@ function Tabs({ path, variant }: { path: string; variant: "side" | "bottom" }) {
         aria-current={active ? "page" : undefined}
         className={
           variant === "side"
-            ? `flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
+            ? `flex flex-col items-center gap-1 rounded-xl px-1 py-2 text-[11px] font-medium transition-colors lg:flex-row lg:gap-3 lg:px-3 lg:text-sm ${
                 active ? "bg-primary/10 text-primary" : "text-muted hover:bg-surface hover:text-ink"
               }`
             : `flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-medium ${active ? "text-primary" : "text-muted"}`
@@ -68,3 +69,6 @@ export function NavFallback({ variant }: { variant: "side" | "bottom" }) {
     </nav>
   );
 }
+
+// The badge sits in the layout, out of reach of error.tsx.
+export const BadgeBoundary = catchError(() => null);

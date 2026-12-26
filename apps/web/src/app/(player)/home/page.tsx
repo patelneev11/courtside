@@ -57,7 +57,7 @@ export default async function HomePage() {
       <div className="flex flex-col gap-4">
         <AiBar />
 
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
           <div className="panel">
             <p className="eyebrow">This week</p>
             <p className="metric mt-2">{thisWeek}</p>
@@ -80,8 +80,8 @@ export default async function HomePage() {
           </div>
         </div>
 
-        <div className="grid gap-4 lg:grid-cols-5">
-          <Panel title="Upcoming" className="lg:col-span-3" action={<span className="flex gap-4"><Link href="/messages" className="text-sm font-medium text-muted hover:text-ink">Messages</Link><Link href="/book" className="text-sm font-medium text-primary">Book</Link></span>}>
+        <div className="grid gap-4 md:grid-cols-5">
+          <Panel title="Upcoming" className="md:col-span-3" action={<span className="flex gap-4"><Link href="/messages" className="text-sm font-medium text-muted hover:text-ink">Messages</Link><Link href="/book" className="text-sm font-medium text-primary">Book</Link></span>}>
             {upcoming.length === 0 ? (
               <Empty>
                 Nothing booked yet. <Link href="/book" className="font-medium text-primary">Find a coach or class</Link>
@@ -117,7 +117,7 @@ export default async function HomePage() {
             )}
           </Panel>
 
-          <Panel title="Weather & courts" className="lg:col-span-2">
+          <Panel title="Weather & courts" className="md:col-span-2">
             {!tier.weatherAlerts ? (
               <div className="flex flex-col items-start gap-3">
                 <Lock size={20} strokeWidth={1.5} className="text-muted" aria-hidden />

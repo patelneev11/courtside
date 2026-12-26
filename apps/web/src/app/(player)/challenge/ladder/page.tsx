@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requirePlayer } from "@/lib/dal";
 import { formatDate } from "@/lib/format";
 import { getLadders, getReportedMatches, type ReportedMatch } from "@/lib/sample/challenge";
-import { PageHeader, Panel, SubNav } from "@/components/ui";
+import { Empty, PageHeader, Panel, SubNav } from "@/components/ui";
 import { StubForm } from "@/components/stub-form";
 import { reportScore } from "../../todo-actions";
 import { Move } from "../move";
@@ -18,6 +18,15 @@ export default async function LadderPage({ searchParams }: PageProps<"/challenge
   const { id } = await searchParams;
   const [ladders, reported] = await Promise.all([getLadders(profile.userId), getReportedMatches(profile.userId)]);
   const ladder = ladders.find((l) => l.id === id) ?? ladders[0];
+  if (!ladder) {
+    return (
+      <>
+        <Link href="/challenge" className="text-sm text-muted hover:text-ink">← Challenge</Link>
+        <PageHeader eyebrow="Ladders" title="Ladders" />
+        <Empty>No ladders near you yet.</Empty>
+      </>
+    );
+  }
 
   return (
     <>
@@ -73,17 +82,21 @@ export default async function LadderPage({ searchParams }: PageProps<"/challenge
             </StubForm>
           </Panel>
           <Panel title="Your reported matches" sample>
-            <ul className="flex flex-col divide-y divide-ink/10 text-sm">
-              {reported.map((m) => (
-                <li key={m.id} className="py-2.5">
-                  <p className="flex justify-between gap-2">
-                    <span>{m.won ? "W" : "L"} vs {m.opponent}</span>
-                    <span className="font-mono">{m.score}</span>
-                  </p>
-                  <p className="text-xs text-muted">{formatDate(m.date)} · {STATUS[m.status]}</p>
-                </li>
-              ))}
-            </ul>
+            {reported.length === 0 ? (
+              <Empty>No reported matches yet.</Empty>
+            ) : (
+              <ul className="flex flex-col divide-y divide-ink/10 text-sm">
+                {reported.map((m) => (
+                  <li key={m.id} className="py-2.5">
+                    <p className="flex justify-between gap-2">
+                      <span>{m.won ? "W" : "L"} vs {m.opponent}</span>
+                      <span className="font-mono">{m.score}</span>
+                    </p>
+                    <p className="text-xs text-muted">{formatDate(m.date)} · {STATUS[m.status]}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
           </Panel>
         </div>
       </div>

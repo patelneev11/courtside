@@ -2,7 +2,7 @@ import { Smartphone, Watch } from "lucide-react";
 import { requirePlayer } from "@/lib/dal";
 import { formatDate } from "@/lib/format";
 import { getLineCallingSessions } from "@/lib/sample/analytics";
-import { Locked, PageHeader, Panel, SubNav } from "@/components/ui";
+import { Empty, Locked, PageHeader, Panel, SubNav } from "@/components/ui";
 import { ANALYTICS_SECTIONS } from "../nav";
 
 const SETUP = [
@@ -50,6 +50,7 @@ export default async function LineCallingPage() {
         </Panel>
 
         <div className="flex flex-col gap-4 lg:col-span-2">
+          {sessions.length === 0 && <Panel><Empty>No matches tracked yet.</Empty></Panel>}
           {sessions.map((s) => {
             const challenged = s.calls.filter((c) => c.challenged).length;
             return (
