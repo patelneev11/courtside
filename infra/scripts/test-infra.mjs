@@ -142,6 +142,16 @@ test("Sentry relay formats the CEO ticket offline from a webhook file", (t) => {
   });
 });
 
+test("Sentry relay accepts decimal counts in metric alert descriptions", () => {
+  const input = JSON.stringify({
+    ...sentrySpike,
+    data: { ...sentrySpike.data, description_text: "count() of errors was 125.0 in the last 5 minutes" },
+  });
+  const result = relay(["--dry-run"], { env: {}, input });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(JSON.parse(result.stdout).eventCount, 125);
+});
+
 test("Sentry relay ignores resolved and at-threshold incidents and rejects missing count", () => {
   const withCountText = (description_text) => ({ ...sentrySpike, data: { ...sentrySpike.data, description_text } });
   for (const event of [{ action: "resolved" }, withCountText("20 events in the last 5 minutes")]) {

@@ -25,12 +25,12 @@ function ticketFor(payload) {
   const environment = rule?.environment;
   const link = httpsUrl(data?.web_url);
   const countText = typeof data?.description_text === "string"
-    ? data.description_text.match(/^(\d+(?:,\d{3})*) events? in the last \d+ minutes?\b/)?.[1]
+    ? data.description_text.match(/^(?:count\(\) of errors was )?(\d+(?:,\d{3})*(?:\.\d+)?)(?: events?)? in the last \d+ minutes?\b/)?.[1]
     : undefined;
   const eventCount = Number(countText?.replaceAll(",", ""));
   if (rule?.name !== spikeRule.name || rule.aggregate !== "count()" || rule.time_window !== spikeRule.windowMinutes
       || !Array.isArray(projects) || projects.length !== 1 || !config.projects.includes(project)
-      || !config.environments.includes(environment) || !link || !Number.isSafeInteger(eventCount)) {
+      || !config.environments.includes(environment) || !link || !Number.isFinite(eventCount)) {
     throw new Error("Expected a configured single-project, single-environment Sentry Error spike metric alert with an event count and HTTPS incident link");
   }
   if (eventCount <= spikeRule.threshold) return null;
