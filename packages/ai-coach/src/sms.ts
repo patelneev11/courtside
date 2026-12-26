@@ -29,7 +29,7 @@ const DEFAULT_SMS_MAX_OUTPUT_TOKENS = 200;
 export const mmsClipSchema = z.object({
   clipId: z.string().trim().min(1).max(120),
   caption: z.string().trim().max(1000).optional(),
-  analysisSummary: z.string().trim().max(2000).optional(),
+  analysisSummary: z.string().trim().min(1).max(2000).optional(),
   coachNote: z.string().trim().max(1000).optional(),
 });
 export type MmsClipContext = z.infer<typeof mmsClipSchema>;
@@ -209,6 +209,10 @@ export async function runSmsCoach(request: SmsCoachRequest, deps: SmsCoachDeps):
         outputViolations: [],
       },
     };
+  }
+
+  if (parsed.mmsClip && !parsed.mmsClip.analysisSummary) {
+    throw new Error("MMS video review requires clip analysisSummary before generating feedback");
   }
 
   const aiMessage = await deps.model.invoke(messages, {
