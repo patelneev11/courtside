@@ -68,38 +68,44 @@ export class BridgeHealthAdapter<WorkoutRecord, HeartRateRecord> implements Heal
         return [];
       }
     };
-    const [workoutRecords, heartRateRecords] = await Promise.all([
-      read("workouts", (token) => this.bridge.readWorkouts(range, token)),
-      read("heartRate", (token) => this.bridge.readHeartRate(range, token)),
-    ]);
+    const workoutRecords = await read("workouts", (token) => this.bridge.readWorkouts(range, token));
+    const parsed: { id: string; activity: WorkoutActivity; start: number; end: number }[] = [];
+    for (const record of workoutRecords) {
+      const raw = this.parse(record, this.toWorkout, result);
+      if (!raw) continue;
+      const start = Date.parse(raw.start);
+      const end = Date.parse(raw.end);
+      if (!raw.id || !(start < end)) result.skippedRecords++;
+      else parsed.push({ id: raw.id, activity: raw.activity, start, end });
+    }
+
+    // A workout can cross the range boundary, and its summary needs all of its samples.
+    const sampleRange = {
+      start: new Date(parsed.reduce((min, { start }) => Math.min(min, start), from)),
+      end: new Date(parsed.reduce((max, { end }) => Math.max(max, end), to)),
+    };
+    const heartRateRecords = await read("heartRate", (token) => this.bridge.readHeartRate(sampleRange, token));
 
     const samples = new Map<string, HeartRateSample>();
     for (const record of heartRateRecords) {
       for (const { id, time, bpm } of this.parse(record, this.toHeartRate, result) ?? []) {
         const at = Date.parse(time);
         if (!id || Number.isNaN(at) || !(bpm >= 20 && bpm <= 300)) result.skippedRecords++;
-        else if (at >= from && at <= to) samples.set(id, { id, time: new Date(at).toISOString(), bpm });
+        else samples.set(id, { id, time: new Date(at).toISOString(), bpm });
       }
     }
-    result.heartRate = [...samples.values()].sort((a, b) => a.time.localeCompare(b.time));
+    const allSamples = [...samples.values()].sort((a, b) => a.time.localeCompare(b.time));
+    result.heartRate = allSamples.filter(({ time }) => Date.parse(time) >= from && Date.parse(time) <= to);
 
     const workouts = new Map<string, Workout>();
-    for (const record of workoutRecords) {
-      const raw = this.parse(record, this.toWorkout, result);
-      if (!raw) continue;
-      const start = Date.parse(raw.start);
-      const end = Date.parse(raw.end);
-      if (!raw.id || !(start < end)) {
-        result.skippedRecords++;
-        continue;
-      }
+    for (const { id, activity, start, end } of parsed) {
       const startTime = new Date(start).toISOString();
       const endTime = new Date(end).toISOString();
-      const during = result.heartRate.filter(({ time }) => time >= startTime && time <= endTime).map(({ bpm }) => bpm);
-      workouts.set(raw.id, {
-        id: raw.id,
+      const during = allSamples.filter(({ time }) => time >= startTime && time <= endTime).map(({ bpm }) => bpm);
+      workouts.set(id, {
+        id,
         source: this.source,
-        activity: raw.activity,
+        activity,
         startTime,
         endTime,
         durationSeconds: Math.round((end - start) / 1000),

@@ -42,6 +42,15 @@ describe("health data adapters", () => {
     expect(fixture.readWorkouts).toHaveBeenLastCalledWith(range, "2");
   });
 
+  it("summarizes all heart rate of a workout that crosses the range boundary", async () => {
+    const narrow = { start: new Date(at(10)), end: new Date(at(20)) };
+    const fixture = bridge([appleWorkout], [appleBeat("before", 5, 100), appleBeat("in", 15, 130), appleBeat("after", 25, 160)]);
+    const result = await createAppleHealthAdapter(fixture).importActivity(narrow);
+    expect(fixture.readHeartRate).toHaveBeenCalledWith({ start: new Date(at(0)), end: new Date(at(30)) }, undefined);
+    expect(result.workouts[0]).toMatchObject({ averageHeartRateBpm: 130, maxHeartRateBpm: 160 });
+    expect(result.heartRate.map(({ id }) => id)).toEqual(["in"]);
+  });
+
   it("skips malformed records", async () => {
     const fixture = bridge([appleWorkout, { ...appleWorkout, uuid: "bad", endDate: at(0) }, null as unknown as AppleHealthWorkout], [appleBeat("zero", 1, 0)]);
     const result = await createAppleHealthAdapter(fixture).importActivity(range);
