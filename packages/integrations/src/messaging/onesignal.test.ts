@@ -61,13 +61,13 @@ describe("OneSignal push adapter", () => {
 
   it("falls back on provider failure but not on authentication failure", async () => {
     const fetch = vi.fn<typeof globalThis.fetch>()
-      .mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockResolvedValueOnce(new Response(null, { status: 500 }))
       .mockResolvedValueOnce(new Response(null, { status: 401 }));
     const fallback = vi.fn(async () => ({ id: "fallback" }));
     const adapter = createOneSignalPushAdapter({ ...config, fetch, fallback, retry: { maxAttempts: 1 } });
 
     await expect(adapter.sendPush(input)).resolves.toEqual({ id: "fallback" });
-    expect(fallback).toHaveBeenCalledWith(input, expect.objectContaining({ code: "PROVIDER_ERROR" }));
+    expect(fallback).toHaveBeenCalledWith(input, expect.objectContaining({ code: "PROVIDER_ERROR", statusCode: 500 }));
     await expect(adapter.sendPush(input)).rejects.toMatchObject({ code: "AUTH" });
     expect(fallback).toHaveBeenCalledOnce();
   });

@@ -144,6 +144,26 @@ describe("Google Maps adapter", () => {
     }
   });
 
+  it("falls back when a court search times out or a distance request loses its connection", async () => {
+    vi.useFakeTimers();
+    try {
+      const fetch = vi.fn<typeof globalThis.fetch>()
+        .mockImplementationOnce(() => new Promise(() => {}))
+        .mockRejectedValueOnce(new TypeError("Connection lost"));
+      const fallback = vi.fn(async () => [place("near", near)]);
+      const adapter = createGoogleMapsAdapter({ ...config, fetch, fallback, timeoutMs: 5, retry: { maxAttempts: 1 } });
+      const assertion = expect(adapter.searchCourts(search)).resolves.toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(5);
+      await assertion;
+      expect(fallback).toHaveBeenCalledWith(search, expect.objectContaining({ code: "TIMEOUT" }));
+      await expect(adapter.getDistances(distance)).resolves.toMatchObject([
+        { source: "haversine_fallback" }, { source: "haversine_fallback" },
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("filters by an inclusive radius without fetching or changing the original places", () => {
     const fetch = vi.fn<typeof globalThis.fetch>();
     const adapter = createGoogleMapsAdapter({ ...config, fetch });

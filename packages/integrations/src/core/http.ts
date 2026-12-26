@@ -54,13 +54,16 @@ export function responseRecord(provider: string, data: unknown): Record<string, 
 
 export async function withProviderFallback<Input, Result>(
   provider: string, input: Input, call: () => Promise<Result>, fallback?: ProviderFallback<Input, Result>,
+  allowAmbiguousFallback = false,
 ): Promise<Result> {
   try {
     return await call();
   } catch (error) {
-    if (!fallback || !(error instanceof IntegrationError) || (!error.retryable && error.code !== "PROVIDER_ERROR")) {
-      throw error;
-    }
+    if (!fallback || !(error instanceof IntegrationError)) throw error;
+    const eligible = allowAmbiguousFallback
+      ? error.retryable || error.code === "PROVIDER_ERROR"
+      : error.code === "RATE_LIMITED" || (error.code === "PROVIDER_ERROR" && (error.statusCode ?? 0) >= 500);
+    if (!eligible) throw error;
     try {
       return await fallback(input, error);
     } catch (fallbackError) {

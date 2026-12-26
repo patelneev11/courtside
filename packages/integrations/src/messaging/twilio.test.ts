@@ -103,12 +103,14 @@ describe("Twilio SMS adapter", () => {
         init?.signal?.addEventListener("abort", abort);
         return new Promise(() => {});
       });
-      const adapter = createTwilioSmsAdapter({ ...config, fetch, retry, timeoutMs: 5 });
+      const fallback = vi.fn();
+      const adapter = createTwilioSmsAdapter({ ...config, fetch, retry, timeoutMs: 5, fallback });
       const assertion = expect(adapter.sendSms(sms)).rejects.toMatchObject({ code: "TIMEOUT" });
       await vi.advanceTimersByTimeAsync(5);
       await assertion;
       expect(abort).toHaveBeenCalledOnce();
       expect(fetch).toHaveBeenCalledOnce();
+      expect(fallback).not.toHaveBeenCalled();
     } finally {
       vi.useRealTimers();
     }

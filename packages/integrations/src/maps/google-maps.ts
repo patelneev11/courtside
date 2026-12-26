@@ -119,7 +119,7 @@ export function createGoogleMapsAdapter(config: GoogleMapsConfig): MapsAdapter {
             rankPreference: "DISTANCE",
             locationRestriction: { circle: { center: { latitude: origin.lat, longitude: origin.lng }, radius: radiusMeters } },
           }),
-        }, decodeCourts), fallback);
+        }, decodeCourts), fallback, true);
       return filterWithinRadius(origin, places, radiusMeters);
     },
 
@@ -145,7 +145,7 @@ export function createGoogleMapsAdapter(config: GoogleMapsConfig): MapsAdapter {
         enableHaversineFallback ? () => destinations.map((destination) => ({
           destination, source: "haversine_fallback", status: "ok",
           distanceMeters: haversineDistanceMeters(origin, destination), durationSeconds: null,
-        })) : undefined);
+        })) : undefined, true);
     },
 
     filterWithinRadius,

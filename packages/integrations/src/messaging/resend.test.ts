@@ -55,18 +55,17 @@ describe("Resend email adapter", () => {
     }
   });
 
-  it("falls back on malformed success bodies or exhausted network failures without leaking errors", async () => {
+  it("reports malformed success bodies and exhausted network failures without falling back or leaking errors", async () => {
     const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValueOnce(new Response("invalid JSON"))
       .mockRejectedValueOnce(new TypeError("socket failed: re_fixture"));
     const fallback = vi.fn(async () => ({ id: "fallback" }));
     const adapter = createResendEmailAdapter({ ...config, fetch, fallback, retry: { maxAttempts: 1 } });
 
-    await expect(adapter.sendEmail(input)).resolves.toEqual({ id: "fallback" });
-    expect(fallback).toHaveBeenNthCalledWith(1, input, expect.objectContaining({ code: "PROVIDER_ERROR" }));
-    await expect(adapter.sendEmail(input)).resolves.toEqual({ id: "fallback" });
-    expect(fallback).toHaveBeenNthCalledWith(2, input, expect.objectContaining({
+    await expect(adapter.sendEmail(input)).rejects.toMatchObject({ code: "PROVIDER_ERROR", statusCode: undefined });
+    await expect(adapter.sendEmail(input)).rejects.toMatchObject({
       code: "NETWORK", message: "The service could not be reached.", cause: undefined,
-    }));
+    });
+    expect(fallback).not.toHaveBeenCalled();
   });
 
   it("blocks native fetch by default", () => {
