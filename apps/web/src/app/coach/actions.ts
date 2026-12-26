@@ -168,3 +168,12 @@ export async function openStripeDashboard() {
   const link = await stripe.accounts.createLoginLink(profile.stripeAccountId);
   redirect(link.url);
 }
+
+// --- Notifications ---
+
+/** TODO(backend): push/SMS broadcast to the coach's students, capped by tier. fd: message */
+export async function sendNotification(_: FormState, fd: FormData): Promise<FormState> {
+  await requireCoach();
+  if (!str(fd, "message").trim()) return { errors: { message: ["Write a message first."] } };
+  return { message: "Notifications aren’t connected yet. Nothing was sent." };
+}

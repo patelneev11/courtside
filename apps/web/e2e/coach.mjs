@@ -6,6 +6,7 @@
 //   npm run test:e2e -- /tmp/courtside-dev.log /tmp/courtside-shots
 // The second argument is a folder for screenshots.
 import { chromium } from "playwright";
+import postgres from "postgres";
 import { readFileSync } from "node:fs";
 
 const BASE = process.env.BASE ?? "http://localhost:3000";
@@ -39,7 +40,7 @@ try {
 
   // 2. Request a magic link, then read it from the server log (dev fallback)
   await page.fill("#email", email);
-  await page.click("button[type=submit]");
+  await page.click("text=Email me a sign-in link");
   await waitUrl(page, /check-email/);
   check("magic link requested", true);
   await page.waitForTimeout(500);
@@ -73,6 +74,54 @@ try {
   await waitUrl(page, `${BASE}/coach`);
   check("profile created, dashboard shown", (await page.textContent("h1"))?.includes("Hi, Sam"));
   await page.screenshot({ path: `${SHOTS}/dashboard-day.png`, fullPage: true });
+
+  const tabs = await page.locator("nav[aria-label=Coach]:visible a").allInnerTexts();
+  check("nav shows the 5 coach tabs in order", tabs.join("|") === "Dashboard|Schedule & Classes|Students & Feedback|Content|Earnings & Profile", tabs.join("|"));
+  const main = () => page.locator("main:visible").innerText();
+  check("dashboard empty schedule state", (await main()).includes("No lessons or classes today."));
+  check("Starter sees review cap and blast lock", (await main()).includes("3 of 5 reviews used") && (await main()).includes("part of Tour Pro Coach"));
+  await page.click("text=Send notification");
+  await page.waitForSelector("text=Write a message first.");
+  check("empty notification rejected", true);
+  await page.fill("#message", "Rain today");
+  await page.click("text=Send notification");
+  await page.waitForSelector("text=Nothing was sent.");
+  check("notification says it isn’t connected yet", true);
+
+  // A paid lesson starting now shows on the dashboard; Tour Pro has no locks.
+  process.loadEnvFile(".env.local");
+  const sql = postgres(process.env.DATABASE_URL, { prepare: false });
+  const playerId = `e2e-lesson-${Date.now()}`;
+  const [{ id: coachId }] = await sql`select id from "user" where email = ${email}`;
+  await sql`insert into "user" (id, email) values (${playerId}, ${`${playerId}@example.com`})`;
+  await sql`insert into player_profile (user_id, display_name, dominant_hand, backhand, preferred_surface, home_location, radius_miles, timezone)
+    values (${playerId}, 'Alex Kim', 'right', 'two-handed', 'hard', 'Arlington Heights, IL', 15, ${tz})`;
+  await sql`insert into booking (player_id, coach_id, kind, starts_at, duration_minutes, price_cents, player_fee_cents, stripe_fee_cents, total_cents, coach_commission_cents, status)
+    values (${playerId}, ${coachId}, 'lesson', now(), 60, 8000, 0, 0, 8000, 800, 'paid')`;
+  await sql`update coach_profile set tier = 'tourPro' where user_id = ${coachId}`;
+  await page.reload();
+  await page.waitForSelector("text=Lesson with Alex Kim");
+  check("today’s paid lesson listed", true);
+  check("Tour Pro has no tier locks", !(await main()).includes("part of Tour Pro Coach") && !(await main()).includes("reviews used"));
+  await sql`delete from "user" where id = ${playerId}`;
+  await sql`update coach_profile set tier = 'starter' where user_id = ${coachId}`;
+  await sql.end();
+
+  for (const [tab, expected] of [["Students & Feedback", "video review queue"], ["Content", "3 tutorial videos, up to 5 minutes each"]]) {
+    await page.locator("nav[aria-label=Coach]:visible").getByRole("link", { name: tab }).click();
+    await page.waitForSelector(`text=${expected}`);
+    check(`${tab} tab opens`, true);
+  }
+
+  const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true });
+  await phone.context().addCookies(await page.context().cookies());
+  for (const path of ["/coach", "/coach/schedule", "/coach/students", "/coach/content", "/coach/account"]) {
+    await phone.goto(`${BASE}${path}`);
+    await phone.waitForLoadState("networkidle");
+    const overflow = await phone.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    check(`phone ${path} has no sideways scroll`, overflow <= 1, `${overflow}px`);
+  }
+  await phone.close();
 
   // 6. Create a class that meets every day, so it shows on today's dashboard
   await page.goto(`${BASE}/coach/schedule/classes/new`);
