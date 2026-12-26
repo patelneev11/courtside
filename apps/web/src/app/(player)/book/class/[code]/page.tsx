@@ -63,7 +63,7 @@ export default async function ClassPage({ params, searchParams }: PageProps<"/bo
       {typeof canceled === "string" && <ReleaseHold bookingId={canceled} />}
       <Link href={`/book/coach/${coach.userId}`} className="text-sm text-muted hover:text-ink">← {coach.displayName}</Link>
       <div className="mt-4 grid gap-4 lg:grid-cols-5">
-        <section className="panel h-fit lg:col-span-3">
+        <section className="panel h-fit min-w-0 lg:col-span-3">
           <p className="eyebrow">Class · code <span className="font-mono">{cls.joinCode}</span></p>
           <h1 className="text-2xl font-semibold tracking-tight">{cls.name}</h1>
           <p className="text-muted">with {coach.displayName}</p>
@@ -75,7 +75,7 @@ export default async function ClassPage({ params, searchParams }: PageProps<"/bo
           </ul>
           {cls.description && <p className="mt-4 whitespace-pre-line">{cls.description}</p>}
         </section>
-        <Panel title="Book a session" className="h-fit lg:col-span-2">
+        <Panel title="Book a session" className="h-fit min-w-0 lg:col-span-2">
           {days.length === 0 ? (
             <Empty>No sessions in the next four weeks.</Empty>
           ) : (

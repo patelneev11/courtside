@@ -31,8 +31,8 @@ export default async function AnalyticsPage() {
   return (
     <>
       {header}
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Panel title="Heart rate" sample className="lg:col-span-2">
+      <div className="grid gap-4 md:grid-cols-3">
+        <Panel title="Heart rate" sample className="md:col-span-2">
           <p className="mb-4 text-xs text-muted">{b.source} · synced {b.lastSync}</p>
           <dl className="mb-5 grid grid-cols-3 gap-3">
             {[["Resting", b.restingHr], ["Match avg", b.avgMatchHr], ["Max", b.maxHr]].map(([k, v]) => (
@@ -67,12 +67,12 @@ export default async function AnalyticsPage() {
           </dl>
         </Panel>
 
-        <Panel title="Recovery, last 14 days" sample className="lg:col-span-3 xl:col-span-1">
+        <Panel title="Recovery, last 14 days" sample className="md:col-span-3 xl:col-span-1">
           <p className="metric mb-2">{b.recovery.at(-1)!.score}<span className="text-sm font-normal text-muted"> today</span></p>
           <Bars label="Daily recovery score, last 14 days" unit="/ 100" max={100} data={b.recovery.map((r) => ({ key: r.date, label: formatDate(r.date), value: r.score }))} />
         </Panel>
 
-        <Panel title="Sleep, last 14 days" sample={full} className="lg:col-span-3 xl:col-span-2">
+        <Panel title="Sleep, last 14 days" sample={full} className="md:col-span-3 xl:col-span-2">
           {full ? (
             <>
               <p className="metric mb-2">{b.sleep.at(-1)!.hours}<span className="text-sm font-normal text-muted"> h last night</span></p>

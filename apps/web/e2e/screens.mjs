@@ -93,6 +93,20 @@ try {
     const overflow = await phone.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     check(`phone ${p} has no sideways scroll`, overflow <= 1, `${overflow}px`);
   }
+  await visit(light, "/book/gear?q=zzz", ["No gear matches your search"]);
+  await visit(phone, `/book/coach/${coachId}`, ["Book a 1-on-1 lesson"]);
+  const coachOverflow = await phone.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  check("phone coach page has no sideways scroll", coachOverflow <= 1, `${coachOverflow}px`);
+
+  // Tablet: icon rail instead of the bottom bar
+  const tablet = await newPage({ colorScheme: "light", viewport: { width: 820, height: 1180 } });
+  for (const p of ["/home", "/book", "/challenge", "/ai-coach", "/analytics", "/profile"]) {
+    await tablet.goto(`${BASE}${p}`);
+    await tablet.waitForLoadState("networkidle");
+    const overflow = await tablet.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    const rail = await tablet.locator("aside:visible").boundingBox();
+    check(`tablet ${p} has the rail and no sideways scroll`, overflow <= 1 && rail?.width === 80, `${overflow}px, rail ${rail?.width}px`);
+  }
   check("no browser errors", errors.length === 0, errors.slice(0, 3).join(" | "));
 } catch (e) {
   check("run finished", false, String(e).slice(0, 300));

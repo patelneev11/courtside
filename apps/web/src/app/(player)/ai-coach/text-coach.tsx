@@ -1,7 +1,7 @@
 import { MessageSquareText, Video } from "lucide-react";
 import { PLAYER_TIERS, type PlayerTierId } from "@courtside/shared";
 import { getTextCoach } from "@/lib/sample/people";
-import { Locked, Meter, Panel } from "@/components/ui";
+import { Empty, Locked, Meter, Panel } from "@/components/ui";
 
 export async function TextCoach({ playerId, tier }: { playerId: string; tier: PlayerTierId }) {
   const limit = PLAYER_TIERS[tier].aiCoachSmsPerMonth;
@@ -29,14 +29,18 @@ export async function TextCoach({ playerId, tier }: { playerId: string; tier: Pl
       {mms ? (
         <>
           <p className="mt-4 text-sm text-muted">Send a video clip and feedback comes back in Messages. Clips save here.</p>
-          <ul className="mt-2 flex flex-col gap-2">
-            {clips.map((c) => (
-              <li key={c.id} className="rounded-xl bg-surface p-3 text-sm">
-                <p className="flex items-center gap-2 font-medium"><Video size={14} strokeWidth={1.5} aria-hidden />{c.title}<span className="ml-auto text-xs font-normal text-muted">{c.receivedAt}</span></p>
-                <p className="mt-1 text-muted">{c.feedback}</p>
-              </li>
-            ))}
-          </ul>
+          {clips.length === 0 ? (
+            <div className="mt-2"><Empty>No clips yet.</Empty></div>
+          ) : (
+            <ul className="mt-2 flex flex-col gap-2">
+              {clips.map((c) => (
+                <li key={c.id} className="rounded-xl bg-surface p-3 text-sm">
+                  <p className="flex items-center gap-2 font-medium"><Video size={14} strokeWidth={1.5} aria-hidden />{c.title}<span className="ml-auto text-xs font-normal text-muted">{c.receivedAt}</span></p>
+                  <p className="mt-1 text-muted">{c.feedback}</p>
+                </li>
+              ))}
+            </ul>
+          )}
         </>
       ) : (
         <p className="mt-3 text-sm text-muted">Video clip reviews by text come with Grand Slam.</p>

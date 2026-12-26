@@ -15,12 +15,12 @@ export default async function BookPage() {
     <>
       <PageHeader eyebrow="Book" title="Lessons & classes" />
       <SubNav items={BOOK_SECTIONS} current="/book" />
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Panel title={`Coaches within ${profile.radiusMiles} mi`} className="lg:col-span-2">
+      <div className="grid gap-4 md:grid-cols-3">
+        <Panel title={`Coaches within ${profile.radiusMiles} mi`} className="md:col-span-2">
           {coaches.length === 0 ? (
             <Empty>No coaches near {profile.homeLocation} yet. Try a bigger radius in Profile.</Empty>
           ) : (
-            <ul className="grid gap-3 sm:grid-cols-2">
+            <ul className="grid gap-3 sm:grid-cols-2 md:grid-cols-1 xl:grid-cols-2">
               {coaches.map((c) => (
                 <li key={c.userId}>
                   <Link href={`/book/coach/${c.userId}`} className="flex h-full flex-col gap-2 rounded-2xl border border-ink/10 p-4 transition hover:border-primary">

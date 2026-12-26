@@ -56,7 +56,7 @@ export default async function CoachPage({ params, searchParams }: PageProps<"/bo
       {typeof canceled === "string" && <ReleaseHold bookingId={canceled} />}
       <Link href="/book" className="text-sm text-muted hover:text-ink">← All coaches</Link>
       <div className="mt-4 grid gap-4 lg:grid-cols-5">
-        <div className="flex flex-col gap-4 lg:col-span-3">
+        <div className="flex min-w-0 flex-col gap-4 lg:col-span-3">
           <section className="panel">
             <div className="flex items-center gap-4">
               <span className="flex size-14 items-center justify-center rounded-full bg-accent text-lg font-semibold text-white">
@@ -114,7 +114,7 @@ export default async function CoachPage({ params, searchParams }: PageProps<"/bo
           </Panel>
         </div>
 
-        <Panel title="Book a 1-on-1 lesson" className="h-fit lg:col-span-2">
+        <Panel title="Book a 1-on-1 lesson" className="h-fit min-w-0 lg:col-span-2">
           {days.length === 0 ? (
             <Empty>{coach.displayName} has no open lesson times in the next two weeks.</Empty>
           ) : (
