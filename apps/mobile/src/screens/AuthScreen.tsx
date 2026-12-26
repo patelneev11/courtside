@@ -165,6 +165,27 @@ export function AuthScreen({
                   </Text>
                 )}
               </Pressable>
+
+              <Pressable
+                testID="have-link-button"
+                accessibilityRole="button"
+                disabled={busy}
+                onPress={() => {
+                  setStep("check-email");
+                  setError(null);
+                }}
+                style={({ pressed }) => [
+                  styles.secondaryButton,
+                  {
+                    borderColor: theme.border,
+                    opacity: busy ? 0.5 : pressed ? 0.8 : 1,
+                  },
+                ]}
+              >
+                <Text style={[styles.secondaryButtonText, { color: theme.text }]}>
+                  I already have a sign-in link
+                </Text>
+              </Pressable>
             </>
           ) : (
             <>
