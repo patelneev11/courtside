@@ -88,13 +88,10 @@ function CourtsideApp() {
   );
 
   const handleSignOut = useCallback(async () => {
-    try {
-      await signOutSession(apiBaseUrl, sessionCookie);
-    } finally {
-      await clearSessionCookie();
-      setSessionCookie(null);
-      setSession(null);
-    }
+    await signOutSession(apiBaseUrl, sessionCookie);
+    await clearSessionCookie();
+    setSessionCookie(null);
+    setSession(null);
   }, [apiBaseUrl, sessionCookie]);
 
   return (

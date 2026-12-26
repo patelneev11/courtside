@@ -11,11 +11,15 @@ interface SignedInScreenProps {
 
 export function SignedInScreen({ theme, session, onSignOut }: SignedInScreenProps) {
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   async function handleSignOut() {
     setBusy(true);
+    setError(null);
     try {
       await onSignOut();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not sign out. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -51,6 +55,15 @@ export function SignedInScreen({ theme, session, onSignOut }: SignedInScreenProp
           </Text>
         </View>
       </View>
+
+      {error ? (
+        <View
+          accessibilityRole="alert"
+          style={[styles.errorBanner, { backgroundColor: theme.errorSurface }]}
+        >
+          <Text style={[styles.errorText, { color: theme.primary }]}>{error}</Text>
+        </View>
+      ) : null}
 
       <Pressable
         testID="sign-out-button"
@@ -136,5 +149,15 @@ const styles = StyleSheet.create({
   signOutText: {
     fontSize: 16,
     fontWeight: "500",
+  },
+  errorBanner: {
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  errorText: {
+    fontSize: 14,
+    fontWeight: "500",
+    lineHeight: 20,
   },
 });

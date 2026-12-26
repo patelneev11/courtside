@@ -243,10 +243,13 @@ export async function signOutSession(
     callbackUrl: `${baseUrl}/login`,
   });
 
-  await fetchImpl(`${baseUrl}/api/auth/signout`, {
+  const res = await fetchImpl(`${baseUrl}/api/auth/signout`, {
     method: "POST",
     headers,
     body: body.toString(),
     credentials: "include",
   });
+  if (!res.ok && res.status !== 302) {
+    throw new Error("Could not sign out. Check your connection and try again.");
+  }
 }

@@ -180,4 +180,20 @@ describe("auth API client", () => {
     expect(signedOutCookie).toContain("authjs.session-token=sess_abc");
     expect(signedOutCookie).toContain("authjs.csrf-token=csrf_out_cookie");
   });
+
+  it("throws from signOutSession when backend revocation fails", async () => {
+    const mockFetch: typeof fetch = async (input) => {
+      if (String(input).endsWith("/api/auth/csrf")) {
+        return new Response(JSON.stringify({ csrfToken: "csrf_fail" }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }
+      return new Response("server error", { status: 500 });
+    };
+
+    await expect(
+      signOutSession("http://localhost:3000", "authjs.session-token=sess_abc", mockFetch),
+    ).rejects.toThrow("Could not sign out. Check your connection and try again.");
+  });
 });
