@@ -6,11 +6,6 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-    inputs:
-      player-e2e:
-        description: Run the player suite against external test services (main only)
-        type: boolean
-        default: false
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -47,7 +42,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm test
+      - run: npm test --workspaces --if-present
 
   migration-dry-run:
     runs-on: ubuntu-latest
@@ -103,7 +98,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
         id: install-chromium
         working-directory: apps/web
-      - name: Coach E2E
+      - name: API integration and Coach E2E
         working-directory: apps/web
         run: |
           # The magic-link log is only available in dev mode.
@@ -113,19 +108,28 @@ jobs:
           trap 'kill "$next_pid" 2>/dev/null || true; wait "$next_pid" || true' EXIT
           curl --fail --silent --show-error --retry 30 --retry-delay 2 \
             --retry-connrefused --max-time 60 "$BASE/login" > /dev/null
+          # Auth.js clears an unknown session cookie only after a successful database lookup.
+          body=$(curl --fail --silent --show-error --max-time 15 \
+            --cookie "authjs.session-token=$(openssl rand -hex 24)" \
+            --dump-header "$run_dir/session.headers" "$BASE/api/auth/session")
+          [[ "$body" == null ]]
+          grep -Eiq '^set-cookie: authjs\.session-token=;.*max-age=0' "$run_dir/session.headers"
+          echo "Auth.js session API confirmed the Postgres lookup"
           # The existing script prints failures without setting a nonzero exit status.
           npm run test:e2e -- "$run_dir/server.log" "$run_dir/screenshots" | tee "$run_dir/results"
           ! grep -q '^FAIL' "$run_dir/results"
       - name: Player E2E
-        if: ${{ !cancelled() && steps.install-chromium.outcome == 'success' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.player-e2e }}
+        if: ${{ !cancelled() && steps.install-chromium.outcome == 'success' }}
         working-directory: apps/web
         env:
           ANTHROPIC_API_KEY: ${{ secrets.E2E_ANTHROPIC_API_KEY }}
           GOOGLE_MAPS_API_KEY: ${{ secrets.E2E_GOOGLE_MAPS_API_KEY }}
           STRIPE_SECRET_KEY: ${{ secrets.E2E_STRIPE_SECRET_KEY }}
         run: |
-          : "${ANTHROPIC_API_KEY:?Missing E2E_ANTHROPIC_API_KEY}"
-          : "${GOOGLE_MAPS_API_KEY:?Missing E2E_GOOGLE_MAPS_API_KEY}"
+          if [[ -z "$ANTHROPIC_API_KEY" || -z "$GOOGLE_MAPS_API_KEY" || -z "$STRIPE_SECRET_KEY" ]]; then
+            echo "::notice::Skipping Player E2E: sandbox test credentials are unavailable for this run."
+            exit 0
+          fi
           [[ "$STRIPE_SECRET_KEY" == sk_test_* ]] || { echo 'A Stripe test secret key is required'; exit 1; }
           run_dir=$(mktemp -d)
           node ../../node_modules/next/dist/bin/next start > "$run_dir/server.log" 2>&1 &
