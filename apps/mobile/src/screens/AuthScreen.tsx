@@ -87,7 +87,9 @@ export function AuthScreen({
           <Text style={[styles.subtitle, { color: theme.textMuted }]}>
             {step === "email"
               ? "No password needed. New players get an account automatically."
-              : `We sent a sign-in link to ${email.trim().toLowerCase()}. Open it on this device or paste it below.`}
+              : email.trim()
+                ? `We sent a sign-in link to ${email.trim().toLowerCase()}. Copy the link and paste it below without opening it in a browser.`
+                : "Paste the sign-in link from your email below without opening it in a browser."}
           </Text>
         </View>
 
