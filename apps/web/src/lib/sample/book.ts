@@ -34,6 +34,15 @@ export async function getClubs(_playerId: string, _date: string): Promise<Club[]
   ];
 }
 
+export type PublicClub = Pick<Club, "id" | "name" | "address" | "indoor" | "surface" | "courts">;
+
+export async function getPublicClub(clubId: string): Promise<PublicClub | null> {
+  const club = (await getClubs("", "")).find((c) => c.id === clubId);
+  if (!club) return null;
+  const { id, name, address, indoor, surface, courts } = club;
+  return { id, name, address, indoor, surface, courts };
+}
+
 // TODO(backend): index public USTA listings + club-run events; registration happens on playtennis.usta.com.
 
 export interface Tournament {

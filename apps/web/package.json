@@ -12,7 +12,8 @@
     "db:migrate": "drizzle-kit migrate",
     "test:e2e": "node e2e/coach.mjs",
     "test:e2e:player": "node e2e/player.mjs",
-    "test:e2e:screens": "node e2e/screens.mjs"
+    "test:e2e:screens": "node e2e/screens.mjs",
+    "test:e2e:public": "node e2e/public.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.24.0",

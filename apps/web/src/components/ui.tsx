@@ -92,11 +92,11 @@ export function SubNav({ items, current }: { items: { href: string; label: strin
 }
 
 /** Lock card for features above the player's tier. */
-export function Locked({ children, href = "/profile/membership" }: { children: ReactNode; href?: string }) {
+export function Locked({ children, href = "/profile/membership", cta = "See plans" }: { children: ReactNode; href?: string; cta?: string }) {
   return (
     <div className="flex flex-col items-start gap-3 rounded-xl bg-surface p-4">
       <p className="text-sm text-muted">{children}</p>
-      <a href={href} className="btn-quiet text-sm">See plans</a>
+      <a href={href} className="btn-quiet text-sm">{cta}</a>
     </div>
   );
 }
