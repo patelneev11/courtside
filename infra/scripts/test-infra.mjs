@@ -33,14 +33,16 @@ for (const stage of stages) {
     assert.match(result.stdout, new RegExp("passed for " + stage));
   });
 
-  test(stage + " rejects the other Stripe mode", (t) => {
-    const file = join(scratch(t), ".env");
-    const mode = stage === "prod" ? "test" : "live";
-    writeFileSync(file, read(template(stage)).replace(/sk_(test|live)_/, "sk_" + mode + "_"));
-    const result = validate(stage, file);
-    assert.equal(result.status, 1);
-    assert.match(result.stderr, /STRIPE_SECRET_KEY/);
-  });
+  for (const keyType of ["sk", "rk"]) {
+    test(stage + " rejects the other Stripe mode for " + keyType + " keys", (t) => {
+      const file = join(scratch(t), ".env");
+      const mode = stage === "prod" ? "test" : "live";
+      writeFileSync(file, read(template(stage)).replace(/sk_(test|live)_/, keyType + "_" + mode + "_"));
+      const result = validate(stage, file);
+      assert.equal(result.status, 1);
+      assert.match(result.stderr, /STRIPE_SECRET_KEY/);
+    });
+  }
 }
 
 test("validation reports missing and empty values without echoing input", (t) => {
@@ -161,7 +163,7 @@ test("infra files contain no credential-like values", () => {
   const patterns = [
     /-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----/,
     /\b(?:AKIA|ASIA)[A-Z0-9]{16}\b/,
-    /\b(?:sk_(?:live|test)_|whsec_|sk-ant-|sntrys_|re_|GOCSPX-)[A-Za-z0-9_-]{16,}\b/,
+    /\b(?:(?:sk|rk)_(?:live|test)_|whsec_|sk-ant-|sntrys_|re_|GOCSPX-)[A-Za-z0-9_-]{16,}\b/,
     /\bAIza[A-Za-z0-9_-]{35}\b/,
     /\bpostgres(?:ql)?:\/\/[^:\s]+:(?!replace_me@)[^@\s]+@/,
   ];

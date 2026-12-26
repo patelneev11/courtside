@@ -20,9 +20,9 @@ try {
   const input = file === undefined ? process.env : parseEnv(readFileSync(file, "utf8"));
   const errors = required.filter((key) => !input[key]?.trim()).map((key) => key + " is required");
   const stripe = input.STRIPE_SECRET_KEY?.trim();
-  if (env === "prod" && stripe?.startsWith("sk_test_")) {
+  if (env === "prod" && /^(sk|rk)_test_/.test(stripe)) {
     errors.push("STRIPE_SECRET_KEY must not be a Stripe test key in prod");
-  } else if (env !== "prod" && stripe?.startsWith("sk_live_")) {
+  } else if (env !== "prod" && /^(sk|rk)_live_/.test(stripe)) {
     errors.push("STRIPE_SECRET_KEY must not be a Stripe live key in " + env);
   }
   const auth = input.AUTH_URL?.trim();
