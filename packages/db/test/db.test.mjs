@@ -107,6 +107,23 @@ describe.skipIf(!url)("database", () => {
       expect(await snapshot(db)).toEqual(full);
     }, 60_000);
 
+    it("leaves other tables in the database alone", async () => {
+      const db = await freshDb("courtside_test_other");
+      await db.unsafe(`
+        CREATE TABLE other_secured (id int);
+        ALTER TABLE other_secured ENABLE ROW LEVEL SECURITY;
+        CREATE POLICY other_policy ON other_secured USING (true);
+        GRANT SELECT ON other_secured TO authenticated;
+        CREATE TABLE other_open (id int);
+        GRANT SELECT ON other_open TO anon;`);
+      const others = async () => (await snapshot(db)).filter((x) => x.includes("other_"));
+      const before = await others();
+      await up(db);
+      expect(await others()).toEqual(before);
+      await down(db, Infinity);
+      expect(await others()).toEqual(before);
+    }, 60_000);
+
     it("reverses with data in every table", async () => {
       const db = await freshDb("courtside_test_data");
       await up(db);
