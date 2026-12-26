@@ -168,7 +168,6 @@ export default async function MarketingPage() {
                 <Link href="/coach" className="btn-accent px-5 py-3 text-sm">
                   Coach Portal
                 </Link>
-                <ThemeToggle />
               </div>
 
               <dl className="mt-4 grid w-full max-w-md grid-cols-3 gap-4 border-t border-ink/10 pt-5 dark:border-accent/35">
@@ -188,12 +187,12 @@ export default async function MarketingPage() {
               </dl>
             </div>
 
-            {/* Right: Live Roland-Garros Court Diagram + Telemetry Card */}
+            {/* Right: Live Roland-Garros Court Diagram + Telemetry */}
             <div className="lg:col-span-6">
-              <div className="rounded-3xl border border-ink/10 bg-surface/85 p-5 shadow-sm backdrop-blur-xs sm:p-6 dark:border-accent/40 dark:bg-surface/75">
-                <div className="mb-4 flex items-center justify-between gap-3">
+              <div className="rounded-3xl border border-ink/10 bg-bg p-6 shadow-xs sm:p-7 dark:border-accent/40 dark:bg-surface/80">
+                <div className="mb-5 flex items-center justify-between gap-3 border-b border-ink/8 pb-4 dark:border-accent/30">
                   <div>
-                    <p className="eyebrow">AI Drill Generator · Live Pattern</p>
+                    <p className="eyebrow">AI Drill Generator</p>
                     <p className="mt-0.5 text-sm font-semibold text-accent dark:text-ink">
                       Crosscourt Forehand Depth &amp; Recovery
                     </p>
@@ -201,44 +200,44 @@ export default async function MarketingPage() {
                   <span className="badge font-mono">15 MIN</span>
                 </div>
 
-                <div className="grid items-center gap-5 sm:grid-cols-12">
+                <div className="grid items-center gap-7 sm:grid-cols-12">
                   <div className="flex justify-center sm:col-span-5">
                     <CourtDiagram drill={HERO_DRILL} title="Crosscourt Forehand Depth" />
                   </div>
-                  <div className="flex flex-col gap-3 sm:col-span-7">
-                    <div className="rounded-2xl border border-ink/8 bg-bg p-4 dark:border-accent/35">
+                  <div className="flex flex-col divide-y divide-ink/8 sm:col-span-7 dark:divide-accent/30">
+                    <div className="pb-4">
                       <div className="flex items-center justify-between">
                         <span className="eyebrow">Weather &amp; Surface</span>
                         <CloudRain size={15} strokeWidth={1.5} className="text-primary" aria-hidden />
                       </div>
-                      <div className="mt-2 flex items-baseline gap-3">
+                      <div className="mt-1.5 flex items-baseline gap-3">
                         <span className="font-mono text-2xl font-semibold tabular-nums">68°F</span>
                         <span className="text-xs text-muted">
                           <span className="font-mono">10%</span> rain · <span className="font-mono">6</span> mph wind
                         </span>
                       </div>
-                      <p className="mt-1.5 text-xs font-medium text-accent dark:text-ink">
+                      <p className="mt-1 text-xs font-medium text-accent dark:text-ink">
                         Ideal clay &amp; hard-court conditions today.
                       </p>
                     </div>
 
-                    <div className="rounded-2xl border border-ink/8 bg-bg p-4 dark:border-accent/35">
+                    <div className="py-4">
                       <div className="flex items-center justify-between">
                         <span className="eyebrow">Apple Watch · Live Line Call</span>
                         <Watch size={15} strokeWidth={1.5} className="text-primary" aria-hidden />
                       </div>
-                      <div className="mt-2 flex items-center justify-between">
+                      <div className="mt-1.5 flex items-center justify-between">
                         <span className="font-mono text-sm font-semibold text-accent dark:text-ink">
                           BASELINE · IN
                         </span>
                         <span className="badge-clay font-mono">+2.4 cm</span>
                       </div>
-                      <p className="mt-1.5 text-xs text-muted">
+                      <p className="mt-1 text-xs text-muted">
                         Fence-mounted camera calibrated to all four white lines.
                       </p>
                     </div>
 
-                    <div className="rounded-2xl border border-ink/8 bg-bg p-4 dark:border-accent/35">
+                    <div className="pt-4">
                       <div className="flex items-center justify-between">
                         <span className="eyebrow">SMS / MMS AI Coach</span>
                         <MessageSquare size={15} strokeWidth={1.5} className="text-primary" aria-hidden />

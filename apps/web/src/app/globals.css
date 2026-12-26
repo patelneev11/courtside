@@ -34,9 +34,9 @@ body {
 /* Subtle Roland-Garros architectural court-line pattern */
 .court-grid {
   background-image:
-    linear-gradient(to right, color-mix(in srgb, var(--cs-accent) 7%, transparent) 1px, transparent 1px),
-    linear-gradient(to bottom, color-mix(in srgb, var(--cs-accent) 7%, transparent) 1px, transparent 1px);
-  background-size: 56px 56px;
+    linear-gradient(to right, color-mix(in srgb, var(--cs-accent) 4.5%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--cs-accent) 4.5%, transparent) 1px, transparent 1px);
+  background-size: 64px 64px;
 }
 
 /* Shared form controls & buttons */

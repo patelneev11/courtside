@@ -1,6 +1,6 @@
-// Sleek filled athletic tennis silhouettes (zero stick figures), drawn in a 100 x 160 box.
+// Sleek filled athletic tennis silhouette (zero stick figures), drawn in a 140 x 180 viewBox.
 
-/** A filled athletic player in dynamic forehand coil / contact stance. */
+/** Iconic athletic tennis player in dynamic forward-leaning forehand drive. */
 export function PlayerSilhouette({
   className = "fill-current text-primary",
   label,
@@ -9,31 +9,31 @@ export function PlayerSilhouette({
   label: string;
 }) {
   return (
-    <svg viewBox="0 0 100 160" role="img" aria-label={label} className={className}>
-      {/* Head */}
-      <circle cx="51" cy="20" r="8.5" />
-      {/* Neck + athletic torso with coiled shoulder line */}
-      <path d="M47 28 L56 28 L57 32 C64 33 69 37 69 44 L66 72 C64 78 59 81 51 81 C43 81 38 78 36 71 L35 45 C35 37 40 33 47 32 Z" />
-      {/* Racket arm extended into kinetic swing path */}
-      <path d="M64 37 C72 41 79 40 85 30 L90 34 C83 47 73 50 63 47 Z" />
-      {/* Racket throat + head */}
-      <path d="M87 31 L93 15 L96 16 L90 33 Z" />
-      <ellipse
-        cx="96"
-        cy="9.5"
-        rx="4.6"
-        ry="7.5"
-        transform="rotate(20 96 9.5)"
-        fill="none"
+    <svg viewBox="0 0 140 180" role="img" aria-label={label} className={className}>
+      {/* Athletic head leaning into the shot */}
+      <circle cx="67" cy="25" r="8.8" />
+      {/* Dynamic single-path filled athletic form: forward-leaning torso, balance arm, sweeping hitting arm, coiled legs & court shoes */}
+      <path d="M62 34 C65 33 69.5 33.5 72 35 L73.5 39 C79.5 40.5 84.5 44 87.5 49 L97.5 57.5 C101.5 60.5 106 58 111 49.5 L115 52.5 C108.5 64 101 67.5 93.5 63 L81 55 L74.5 81 C78.5 91.5 84 101.5 90.5 111 C95 117.5 98 126.5 99.5 137 L103 151.5 L109.5 153 C111.5 153.5 111.5 156.5 109.5 157.5 L97 159 C94.5 159.5 93 157.5 92.5 155 L88 138 C86 130.5 83 123 78.5 117 C73 110 68 103 63.5 95 C60 95.5 57 95 54 94 C47 104 41.5 113.5 37.5 123 C35.5 128 36 135 37 143.5 L38 156 L45.5 158.5 C47.5 159 47.5 162 45 162.5 L30.5 162.5 C28 162.5 26.5 160.5 26.5 158 L26 142 C25.5 131.5 26.5 123 30 115.5 C34.5 106 41 95.5 47 84.5 C49 77 51 67 52.5 56 L36.5 67.5 C31.5 70.5 26.5 69.5 24 66.5 C22 64 23 61 26 59.5 L44.5 46.5 C49.5 42.5 55.5 39.5 61 38 Z" />
+      {/* Racket handle & V-throat */}
+      <path d="M111.5 49 L118.5 35 L121.5 36.5 L114.5 50.5 Z" />
+      <path
+        d="M118.5 35.5 L119 26.5 M121.2 36.8 L128 30.5"
         stroke="currentColor"
         strokeWidth="2"
+        strokeLinecap="round"
+        fill="none"
       />
-      {/* Balance arm */}
-      <path d="M38 39 C30 47 26 57 27 67 L33 67 C33 59 36 52 42 46 Z" />
-      {/* Lead leg (athletic bend) */}
-      <path d="M39 76 C33 95 27 112 22 125 L17 151 L26 151 L31 127 C39 112 46 96 49 80 Z" />
-      {/* Trail leg (loading drive) */}
-      <path d="M55 78 C62 96 66 113 70 126 L77 151 L86 149 L78 122 C74 105 69 89 65 76 Z" />
+      {/* Oval tennis racket head */}
+      <ellipse
+        cx="125.5"
+        cy="20.5"
+        rx="7.8"
+        ry="12.2"
+        transform="rotate(24 125.5 20.5)"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.3"
+      />
     </svg>
   );
 }
