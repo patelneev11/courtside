@@ -1,5 +1,6 @@
 import {
   boolean,
+  check,
   date,
   doublePrecision,
   index,
@@ -20,6 +21,7 @@ import type {
   CoachTierId,
   PlayerProfileInput,
   PlayerTierId,
+  UserRole,
 } from "@courtside/shared";
 
 // --- Auth.js tables (shape required by @auth/drizzle-adapter) ---
@@ -65,6 +67,22 @@ export const verificationTokens = pgTable(
   },
   (t) => [primaryKey({ columns: [t.identifier, t.token] })],
 );
+
+// --- Roles ---
+
+export const userRoles = pgTable(
+  "user_role",
+  {
+    userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    role: text("role").$type<UserRole>().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.role] }),
+    check("user_role_role_check", sql`${t.role} in ('player', 'coach', 'club_admin')`),
+  ],
+  // No policies: only the server's own connection may read or write roles, never Supabase's public API.
+).enableRLS();
 
 // --- Coach Portal ---
 
