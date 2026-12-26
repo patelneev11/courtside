@@ -1,5 +1,12 @@
 -- Everything in the Database Engineer's table list that the baseline lacks.
-CREATE EXTENSION IF NOT EXISTS btree_gist;
+-- The comment records that this migration installed it, so only then does the rollback remove it.
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT FROM pg_extension WHERE extname = 'btree_gist') THEN
+    CREATE EXTENSION btree_gist;
+    COMMENT ON EXTENSION btree_gist IS 'installed by courtside';
+  END IF;
+END $$;
 
 -- Cities, clubs, courts
 

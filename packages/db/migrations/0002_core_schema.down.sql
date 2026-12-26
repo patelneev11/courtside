@@ -14,4 +14,12 @@ ALTER TABLE player_profile DROP COLUMN city_id, DROP COLUMN ntrp;
 ALTER TABLE coach_profile DROP COLUMN city_id;
 
 DROP TABLE club, city;
-DROP EXTENSION btree_gist;
+-- Keep btree_gist if it was here before, or if something else now depends on it.
+DO $$
+BEGIN
+  IF (SELECT obj_description(oid, 'pg_extension') FROM pg_extension WHERE extname = 'btree_gist') = 'installed by courtside' THEN
+    DROP EXTENSION btree_gist;
+  END IF;
+EXCEPTION WHEN dependent_objects_still_exist THEN
+  NULL;
+END $$;

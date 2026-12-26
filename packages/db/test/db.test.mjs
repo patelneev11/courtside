@@ -37,6 +37,7 @@ describe.skipIf(!url)("database", () => {
   const opened = [];
 
   async function freshDb(name) {
+    for (const [other, db] of opened) if (other === name) await db.end();
     await admin.unsafe(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
     await admin.unsafe(`CREATE DATABASE ${name}`);
     const db = connect(dbUrl(name));
@@ -169,6 +170,18 @@ describe.skipIf(!url)("database", () => {
       const before = await existing();
       await seed(db);
       expect(await existing()).toEqual(before);
+    }, 60_000);
+
+    it.each([
+      ["installed before the migrations", "CREATE EXTENSION btree_gist", ""],
+      ["used by another table", "", "CREATE TABLE other (a int, EXCLUDE USING gist (a WITH =))"],
+    ])("keeps btree_gist when it was %s", async (_, before, after) => {
+      const db = await freshDb("courtside_test_ext");
+      await db.unsafe(before);
+      await up(db);
+      await db.unsafe(after);
+      await down(db, Infinity);
+      expect(await db`SELECT FROM pg_extension WHERE extname = 'btree_gist'`).toHaveLength(1);
     }, 60_000);
 
     it("reverses with data in every table", async () => {
