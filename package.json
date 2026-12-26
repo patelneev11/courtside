@@ -6,6 +6,10 @@
     "dev": "npm run dev -w @courtside/web",
     "build": "npm run build -w @courtside/web",
     "test": "npm test --workspaces --if-present",
+    "test:e2e": "node tests/e2e/run.mjs",
     "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1"
   }
 }
