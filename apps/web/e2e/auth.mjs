@@ -56,6 +56,11 @@ try {
   await page.waitForURL(/\/mobile\/authorize/);
   await page.getByText(`Signed in as ${email}`).waitFor();
   check("new account created and asked to continue to the app", true);
+  const headers = (await page.request.get(`${BASE}/mobile/authorize?${request}`)).headers();
+  check(
+    "the approval page can't be framed",
+    headers["x-frame-options"] === "DENY" && headers["content-security-policy"] === "frame-ancestors 'none'",
+  );
   await shot("auth-2-continue");
 
   await page.getByRole("button", { name: "Continue" }).click();
