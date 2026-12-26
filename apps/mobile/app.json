@@ -1,0 +1,21 @@
+{
+  "expo": {
+    "name": "Courtside",
+    "slug": "courtside",
+    "version": "0.1.0",
+    "scheme": "courtside",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.courtside.app"
+    },
+    "android": {
+      "package": "com.courtside.app",
+      "edgeToEdgeEnabled": true
+    },
+    "plugins": [
+      "expo-secure-store"
+    ]
+  }
+}
