@@ -38,7 +38,7 @@ if [[ "$dry_run" == true ]]; then
   exit 0
 fi
 
-prefix="ROLLBACK_${environment^^}"
+prefix="ROLLBACK_$(printf '%s' "$environment" | tr '[:lower:]' '[:upper:]')"
 region_var=${prefix}_REGION
 account_var=${prefix}_ACCOUNT_ID
 cluster_var=${prefix}_CLUSTER
