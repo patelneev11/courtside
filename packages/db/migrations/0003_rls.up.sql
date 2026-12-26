@@ -92,7 +92,7 @@ $$;
 
 CREATE FUNCTION app.matched_on(post uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
   SELECT EXISTS (SELECT FROM public.gauntlet_response r JOIN public.gauntlet_post g ON g.id = r.post_id
-    WHERE r.post_id = post AND r.player_id = app.me() AND r.status = 'accepted' AND NOT app.blocked(g.author_id))
+    WHERE r.post_id = post AND r.player_id = app.me() AND r.status = 'accepted' AND app.can_discover(g.author_id))
 $$;
 
 CREATE FUNCTION app.can_see_post(author text, visibility text) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
@@ -122,18 +122,17 @@ $$;
 CREATE FUNCTION app.can_see_player(player text) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
   SELECT player = app.me()
     OR app.teaches(player)
-    OR (NOT app.blocked(player) AND (
+    OR (app.can_discover(player) AND (
       EXISTS (SELECT FROM public.match_player a JOIN public.match_player b USING (match_id)
         WHERE a.player_id = app.me() AND b.player_id = player)
       OR EXISTS (SELECT FROM public.division_player a JOIN public.division_player b USING (division_id)
         WHERE a.player_id = app.me() AND b.player_id = player)
-      OR (app.can_discover(player) AND (
-        EXISTS (SELECT FROM public.follow
+      OR EXISTS (SELECT FROM public.follow
           WHERE (follower_id = app.me() AND followee_id = player) OR (follower_id = player AND followee_id = app.me()))
-        OR EXISTS (SELECT FROM public.gauntlet_post g WHERE g.author_id = player AND g.status = 'open')
-        OR EXISTS (SELECT FROM public.gauntlet_response r JOIN public.gauntlet_post g ON g.id = r.post_id
-          WHERE g.author_id = app.me() AND r.player_id = player)
-        OR app.on_leaderboard(player)))))
+      OR EXISTS (SELECT FROM public.gauntlet_post g WHERE g.author_id = player AND g.status = 'open')
+      OR EXISTS (SELECT FROM public.gauntlet_response r JOIN public.gauntlet_post g ON g.id = r.post_id
+        WHERE g.author_id = app.me() AND r.player_id = player)
+      OR app.on_leaderboard(player)))
 $$;
 
 -- The only way to read another player: no location, age, injury or billing columns.
@@ -354,7 +353,7 @@ CREATE POLICY honor_rating_insert ON honor_rating FOR INSERT TO authenticated
 GRANT SELECT, INSERT, UPDATE, DELETE ON gauntlet_post, gauntlet_post_meet TO authenticated;
 CREATE POLICY gauntlet_post_read ON gauntlet_post FOR SELECT TO authenticated
   USING (author_id = (SELECT app.me()) OR (status = 'open' AND app.can_discover(author_id))
-         OR (app.responded(id) AND NOT app.blocked(author_id)));
+         OR (app.responded(id) AND app.can_discover(author_id)));
 CREATE POLICY gauntlet_post_insert ON gauntlet_post FOR INSERT TO authenticated
   WITH CHECK (author_id = (SELECT app.me()));
 CREATE POLICY gauntlet_post_update ON gauntlet_post FOR UPDATE TO authenticated USING (author_id = (SELECT app.me()));

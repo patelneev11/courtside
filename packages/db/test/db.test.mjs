@@ -264,6 +264,40 @@ describe.skipIf(!url)("database", () => {
       expect(await count(P(3), "court_booking")).toBe(0);
     });
 
+    const setAge = (player, years) => sql`UPDATE player_private
+      SET birth_date = current_date - make_interval(years => ${years}) WHERE user_id = ${player}`;
+
+    it("stops showing junior teammates' cards once one of them turns 18", async () => {
+      expect(await cards(P(14))).toContain(P(13));
+      await setAge(P(14), 18);
+      try {
+        expect(await cards(P(14))).not.toContain(P(13));
+        expect(await cards(P(13))).not.toContain(P(14));
+      } finally {
+        await setAge(P(14), 15);
+      }
+    });
+
+    it.each([["respondent", P(14)], ["author", P(13)]])(
+      "hides a matched Gauntlet post and meeting club once the %s turns 18", async (_, turnsAdult) => {
+        const post = "90000000-0000-4000-8000-000000000005";
+        const seen = async () => [
+          await count(P(14), "gauntlet_post", `id = '${post}'`),
+          await count(P(14), "gauntlet_post_meet", `post_id = '${post}'`),
+        ];
+        await sql`INSERT INTO gauntlet_response VALUES (${post}, ${P(14)}, 'accepted')`;
+        await sql`UPDATE gauntlet_post SET status = 'matched' WHERE id = ${post}`;
+        try {
+          expect(await seen()).toEqual([1, 1]);
+          await setAge(turnsAdult, 18);
+          expect(await seen()).toEqual([0, 0]);
+        } finally {
+          await setAge(turnsAdult, 15);
+          await sql`DELETE FROM gauntlet_response WHERE post_id = ${post}`;
+          await sql`UPDATE gauntlet_post SET status = 'open' WHERE id = ${post}`;
+        }
+      });
+
     it("shows posts by visibility and follow status, never health data", async () => {
       const posts = (who) => as(who, async (tx) =>
         (await tx`SELECT body FROM feed_post WHERE author_id = ${P(1)} ORDER BY body`).map((r) => r.body));
