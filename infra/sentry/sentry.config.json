@@ -1,0 +1,28 @@
+{
+  "projects": [
+    {
+      "slug": "web",
+      "platform": "javascript-nextjs"
+    },
+    {
+      "slug": "mobile",
+      "platform": "react-native"
+    },
+    {
+      "slug": "api",
+      "platform": "node",
+      "note": "API routes are currently part of apps/web; use this project once a standalone API service is split out."
+    }
+  ],
+  "environments": [
+    "dev",
+    "staging",
+    "prod"
+  ],
+  "sendDefaultPii": false,
+  "releases": {
+    "identifier": "git-commit-sha",
+    "trackDeployments": true,
+    "uploadSourceMaps": true
+  }
+}
