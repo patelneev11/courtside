@@ -23,7 +23,8 @@ jobs:
     if: >-
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
       (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository)
+       (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch') &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     environment: staging
     permissions:
@@ -74,12 +75,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          conclusion=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --branch main \
-            --commit "$GITHUB_SHA" --event push --limit 1 --json conclusion --jq '.[0].conclusion')
-          if [[ "$conclusion" != success ]]; then
-            echo "::error::The selected main commit has no successful push CI run."
-            exit 1
-          fi
+          for event in push workflow_dispatch; do
+            run_id=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --branch main \
+              --commit "$GITHUB_SHA" --event "$event" --status success --limit 1 \
+              --json databaseId --jq '.[0].databaseId // empty')
+            if [[ -n "$run_id" ]]; then exit 0; fi
+          done
+          echo "::error::The selected main commit has no successful push or manual CI run."
+          exit 1
       - uses: aws-actions/configure-aws-credentials@v4
         if: steps.tip.outputs.current == 'true'
         with:
