@@ -17,6 +17,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^1.24.0",
     "@auth/drizzle-adapter": "^1.11.3",
+    "@courtside/integrations": "*",
     "@courtside/shared": "*",
     "drizzle-orm": "^0.45.4",
     "lucide-react": "^1.94.0",
